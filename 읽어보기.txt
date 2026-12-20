@@ -1,0 +1,24 @@
+X86MV  —  MSX2 이상 (MSX2 / MSX2+ / turbo R), MSX-DOS2 · Nextor 용 MV 플레이어
+=====================================================================
+
+[ 영상 ]
+  X86MV 파일.MV2
+  - SPACE = 일시정지/재개,  ESC = 종료
+  - 사용 중인 VDP(V9938/V9958)에 맞지 않는 형식은 안내 후 종료
+  - 파일 이름은 8.3 형식이어야 함 (DOS2/Nextor)
+
+[ 소리 ]  (선택)
+  1) Windows에서:   X86MVCONV\X86MVCONV.EXE 파일.MV2
+       -> 파일.MVA 가 만들어짐 (MV2 안의 MP3를 MSX가 낼 수 있는 PCM으로 바꾼 것)
+       옵션:  -pal  (50Hz 기종용)   -g 3  (소리를 3dB 키움)   -nocomp  (평균 음량 올리기 끔)
+  2) 파일.MV2 와 파일.MVA 를 MSX 디스크의 같은 폴더에 넣음
+  3) MSX에서:   X86MV 파일.MV2     (.MVA가 있으면 소리가 같이 나옴, 없으면 영상만)
+  - turbo R: PCM 포트로 출력 (1줄 인터럽트마다 1샘플)
+  - 그 밖(MSX2, MSX2+): PSG 음량 레지스터 3개를 섞어 출력
+  - 소리 시계가 영상 시계를 겸하므로, CPU가 모자라면 영상 프레임을 건너뛰고 소리는 유지
+
+[ 폴더 ]
+  X86MV.COM / X86MV.ASM   플레이어와 소스 (pasmo)
+  FLYHIGH.MVA             FLYHIGH.MV2 에서 만든 소리 (시험용)
+  X86MVCONV\              변환 프로그램 (EXE, C 소스, minimp3 헤더와 라이선스)
+  test\                   openMSX 시험 틀 (가짜 DOS) 과 검사 스크립트

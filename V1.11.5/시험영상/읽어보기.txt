@@ -1,0 +1,12 @@
+시험영상 (V1.11.5) — 모두 같은 영상(320x240, 15fps, 6초, 0~5 숫자 시험 패턴)
+
+small_baseline.mp4  H.264 Baseline + AAC (모노 44.1kHz), MP4        98,701 바이트
+small_baseline.m4v  위와 같은 영상, 이름만 .m4v (MP4 계열, 머리 "M4V ")  98,689 바이트
+small_baseline.mov  위와 같은 영상, QuickTime 컨테이너              98,752 바이트
+small_baseline.avi  MJPEG + PCM(16비트 모노 44.1kHz), AVI          1,151,342 바이트
+
+기대 결과 (X86MSX 8.0.117, X86MV V1.11.5)
+  .mp4 .m4v .mov : 재생됨 (이름만 다른 같은 H.264 영상)
+  .avi           : 목록에는 보이고, 열면 "AVI is not supported yet c11 P4=12" 안내
+
+사용: MSX 디스크(C:~H:) 폴더나 USB 에 복사해서 목록에서 RET.

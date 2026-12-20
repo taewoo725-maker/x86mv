@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+# X86MV V1.11.1 build: pasmo (https://pasmo.speccy.org/) is needed.
+#   python3 build.py          -> X86MV.COM, X86MV8.BIN (the MV8 module) and X86MVUI.BIN (the SCREEN 6 look of the list): copy both .BIN files next to X86MV.COM
+# X86MV.COM carries the X86 Video client module (vc.asm, assembled at B560h) behind the font.  The module needs the main
+# program's labels and the main program needs the module image, so: main (empty module) -> symbols -> vc.asm -> main again.
+import os, subprocess, sys
+here = os.path.dirname(os.path.abspath(__file__))
+BMLEN = 0xAA0
+VKLEN = 0x780
+def run(*a): subprocess.check_call(a, cwd=here)
+if not os.path.exists(os.path.join(here, 'carttest.inc')):
+    open(os.path.join(here, 'carttest.inc'), 'w').write('CARTTEST equ 0\nS6UION equ 0\n')
+open(os.path.join(here, 'vc.bin'), 'wb').write(bytes(BMLEN))
+open(os.path.join(here, 'vk.bin'), 'wb').write(bytes(VKLEN))
+run('pasmo', '--bin', 'X86MV.ASM', 'X86MV.COM', 'x86mv.sym')
+want = ('dp_hook ui_ok br_ins br_cnt br_sel br_top br_entaddr br_host br_prev br_note err br_poll slot18 br_dm fillk gtext gtextf br_send br_depth bl_y bl_ty gt_x m_open br_on show_fps vmask br_scan br_findprev br_again br_filt BR_ENT BR_TMP playfile play_reset fname e_open '
+        'mloop gotidx vmode vsc vcpres nframes cur ui_draw ov_ok ov_on ov_sg vol_lv paused pal JIFFY vdp_init').split()
+out = ''
+for line in open(os.path.join(here, 'x86mv.sym')):
+    p = line.split()
+    if len(p) == 3 and p[1] == 'EQU' and p[0] in want:
+        out += '%s equ 0%s\n' % (p[0], p[2])
+open(os.path.join(here, 'mainsyms.inc'), 'w').write(out)
+# vk.asm needs the main labels and the vx_* stubs of vc.asm (vcsyms.inc)
+run('pasmo', '--bin', 'vc.asm', 'vc.bin', 'vc.sym')
+vc = ''
+for line in open(os.path.join(here, 'vc.sym')):
+    p = line.split()
+    if len(p) == 3 and p[1] == 'EQU' and p[0] in ('vx_cmd','vx_par','vx_rd','vx_st','vc_nc'):
+        vc += '%s equ 0%s\n' % (p[0], p[2])
+open(os.path.join(here, 'vcsyms.inc'), 'w').write(vc)
+run('pasmo', '--bin', 'vk.asm', 'vk.bin', 'vk.sym')
+assert os.path.getsize(os.path.join(here, 'vk.bin')) <= VKLEN, 'vk.asm outgrew VKLEN'
+open(os.path.join(here, 'vk.bin'), 'ab').write(bytes(VKLEN - os.path.getsize(os.path.join(here, 'vk.bin'))))
+assert os.path.getsize(os.path.join(here, 'vc.bin')) == BMLEN, 'vc.asm outgrew BMLEN'
+run('pasmo', '--bin', 'X86MV.ASM', 'X86MV.COM', 'x86mv.sym')
+print('X86MV.COM', os.path.getsize(os.path.join(here, 'X86MV.COM')), 'bytes')
+# the MV8 module (m8.asm at 5000h) against the final symbols of the main program
+wm = ('c_cmd c_status c_pos c_send cart_detect cart_on h2 handle done err stop_play msg_nosnd e_fmt nframes cur t0 pstart paused redraw kprev8 kprev4 khold kd ke '
+      'ui_vis ui_last vol_lv muted tbuf key_up key_down key_mute vdplv pal vmask fname rep br_on br_nextfile playfile vdp_init e_ufmt e_gen sp0 div16 tgt lead c_next c_eof cart_tail c_wpos c_wtick').split()
+out = ''
+for line in open(os.path.join(here, 'x86mv.sym')):
+    p = line.split()
+    if len(p) == 3 and p[1] == 'EQU' and p[0] in wm:
+        out += '%s equ 0%s\n' % (p[0], p[2])
+open(os.path.join(here, 'm8syms.inc'), 'w').write(out)
+run('pasmo', '--bin', 'm8.asm', 'X86MV8.BIN', 'm8.sym')
+assert os.path.getsize(os.path.join(here, 'X86MV8.BIN')) <= 0x1000, 'm8.asm outgrew 4096 bytes'
+print('X86MV8.BIN', os.path.getsize(os.path.join(here, 'X86MV8.BIN')), 'bytes')
+
+# the SCREEN 6 look of the list (s6/s6ui.asm at 5000h; the list itself stays in browser.inc) against the final symbols
+ws = ('s_vsc s_off s_on s_rep vsc show_fps rep set_sel br_cnt br_sel br_top br_host br_note br_depth br_entaddr utoa br_upath br_calc_th bl_th br_osel br_otop bl_ty br_all').split()
+out = ''
+for line in open(os.path.join(here, 'x86mv.sym')):
+    p = line.split()
+    if len(p) == 3 and p[1] == 'EQU' and p[0] in ws:
+        out += '%s equ 0%s\n' % (p[0], p[2])
+for line in open(os.path.join(here, 'vc.sym')):
+    p = line.split()
+    if len(p) == 3 and p[1] == 'EQU' and p[0] in ('vx_cmd', 'vx_par', 'vx_rd', 'vx_st'):
+        out += '%s equ 0%s\n' % (p[0], p[2])
+open(os.path.join(here, 's6', 's6syms.inc'), 'w').write(out)
+subprocess.check_call(['pasmo', '--bin', 's6ui.asm', os.path.join('..', 'X86MVUI.BIN'), 's6ui.sym'], cwd=os.path.join(here, 's6'))
+assert os.path.getsize(os.path.join(here, 'X86MVUI.BIN')) <= 0x1000, 's6ui.asm outgrew 4096 bytes'
+print('X86MVUI.BIN', os.path.getsize(os.path.join(here, 'X86MVUI.BIN')), 'bytes')

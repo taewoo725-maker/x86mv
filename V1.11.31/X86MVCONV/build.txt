@@ -1,0 +1,8 @@
+빌드 (mingw, Windows 64비트) — 변환기 V1.4.0 (MV2, MV5, MV8, MVC) = 창(X86MVCONV.EXE) + 명령줄 변환기(X86MVCONV_CMD.EXE) 두 파일
+  x86_64-w64-mingw32-gcc -O2 -Dmain=mva_main -c mvamode.c -o mvamode_w.o
+  x86_64-w64-mingw32-gcc -O2 -Wall x86mvconv.c mvamode_w.o -o X86MVCONV_CMD.EXE -static -lm
+  x86_64-w64-mingw32-windres gui.rc -O coff -o gui.res.o
+  x86_64-w64-mingw32-gcc -O2 -Wall -municode -mwindows gui.c gui.res.o -o X86MVCONV.EXE -static -lcomctl32 -lcomdlg32 -lshell32 -lole32
+두 파일과 ffmpeg.exe(libmp3lame 포함 빌드)를 같은 폴더에 둡니다. 창은 변환을 X86MVCONV_CMD.EXE 로 시킵니다.
+리눅스에서 변환기 시험: gcc -Dmain=mva_main -c mvamode.c; gcc -O2 x86mvconv.c mvamode.o -o conv -lm (결과 파일은 mvdec.py 로 그림으로 풀어 볼 수 있음)
+gui.c 의 화면 배치 시안: python3 preview.py (창시안.png)

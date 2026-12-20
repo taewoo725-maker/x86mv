@@ -1,0 +1,6 @@
+X86MV V1.0.0  (MSX2 이상 / MSX-DOS2, Nextor)
+실행: X86MV FLYHIGH.MV2   (같은 이름의 .MVA 가 있으면 소리 재생)
+키:  SPACE 일시정지/재생   ←/→ 5초 이동(한 번에 5초)   ↑/↓ 볼륨(누르고 있으면 반복)
+     M 음소거   (조작이 없으면 UI는 자동으로 숨고, 키를 누르면 다시 표시)
+소리: PSG 음량방식 기본, turbo R 에서는 PCM
+변환: X86MVCONV 폴더의 X86MVCONV.EXE 로 mp3 -> MVA

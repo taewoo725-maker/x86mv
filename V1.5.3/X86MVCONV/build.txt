@@ -1,0 +1,4 @@
+빌드 (mingw, Windows 64비트):
+  x86_64-w64-mingw32-gcc -O2 -Dmain=mva_main -c mvamode.c -o mvamode.o
+  x86_64-w64-mingw32-gcc -O2 -Wall x86mvconv.c mvamode.o -o X86MVCONV.EXE -static -lm
+리눅스에서 시험: gcc 로 같은 명령 (-static 없이), 결과 파일은 test\mv2dec.py 로 그림으로 풀어 볼 수 있음.

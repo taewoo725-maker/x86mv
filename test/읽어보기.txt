@@ -1,0 +1,6 @@
+X86MV 시험 틀 (openMSX + C-BIOS MSX2+)
+1) pasmo, openmsx, cbios 설치 (Ubuntu: apt install pasmo openmsx cbios)
+2) python3 mkrom.py FLYHIGH.mv2 1500 40     -> harness.rom (프레임 1500부터 40장을 ROM에 넣음)
+3) openmsx -machine C-BIOS_MSX2+ -cart harness.rom -romtype ASCII16 -script test.tcl
+4) python3 check.py FLYHIGH.mv2 1500 mid    -> 재생 도중 VRAM/팔레트를 파일 프레임과 비교
+가짜 MSX-DOS2(rt.asm)가 _OPEN/_READ/_SEEK/_CLOSE/_TERM을 흉내 냅니다. 실제 DOS2 파일 읽기는 이 시험에 포함되지 않습니다.

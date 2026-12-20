@@ -1,0 +1,1 @@
+BSTAMP equ 066D9H

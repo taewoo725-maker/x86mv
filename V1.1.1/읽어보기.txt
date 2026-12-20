@@ -1,0 +1,19 @@
+X86MV V1.1.1  (MSX2 이상 / MSX-DOS2, Nextor)
+실행:  X86MV FLYHIGH.MV2
+
+소리 (둘 중 하나, 위에서부터 먼저 찾음)
+ 1) X86MSX 의 "X86MV 소리 카트리지"가 꽂혀 있으면 MV2 파일만으로 소리가 남 (MVA 필요 없음)
+ 2) 카트리지가 없으면 같은 폴더의 FLYHIGH.MVA 로 소리 (PSG 음량 방식, turbo R 은 PCM)
+ 둘 다 없으면 "No sound: ..." 안내를 잠깐 보이고 영상만 재생
+
+키:  SPACE 일시정지/재생   ←/→ 5초 이동(한 번에 5초)   ↑/↓ 볼륨(누르고 있으면 반복)
+     M 음소거   (조작이 없으면 UI는 숨고, 키를 누르면 다시 표시)
+
+MVA 만들기 (카트리지가 없는 기계용): X86MVCONV 폴더의 X86MVCONV.EXE
+    X86MVCONV FLYHIGH.MV2         -> FLYHIGH.MVA
+    옵션: -pal  -o 이름.mva  -g dB  -nocomp
+
+X86MV_소리카트리지_요청서_V1.1.1_20261101.md : X86MSX 쪽에서 만들 카트리지 설명서
+
+X86MSX 8.0.55 의 실제 "X86MV Sound" 카트리지로 시험 완료 (test\integ_x86msx.sh): 소리·위치·이동·끝 처리 확인.
+V1.1.1: 소리 데이터가 끝나면(영상 마지막 몇 프레임은 소리 없음) 카트리지 시계가 멈춰 영상이 안 끝나던 것 수정.

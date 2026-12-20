@@ -1,0 +1,1 @@
+BSTAMP equ 00F84H

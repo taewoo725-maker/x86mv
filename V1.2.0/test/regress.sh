@@ -1,0 +1,47 @@
+#!/bin/bash
+# X86MV regression: build the harness ROM and run every path in openMSX (C-BIOS)
+cd "$(dirname "$0")"
+MV2=${MV2:-/home/claude/flyhigh/FLYHIGH.mv2}; MVA=${MVA:-/home/claude/conv/FLYHIGH.MVA}
+export SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy
+run(){ rm -rf out; timeout 3000 openmsx -machine $1 -cart harness.rom -romtype ASCII16 -script test.tcl >/dev/null 2>&1; }
+res(){ echo "$1: $2"; }
+PSGLOG=1 MIDN=2 python3 mkrom.py $MV2 1500 40 $MVA >/dev/null
+for M in C-BIOS_MSX2 C-BIOS_MSX2+; do PSGLOG=1 MIDN=2 run $M
+  res "[$M PSG sound]" "$(python3 checkaud.py $MVA 1500 40 2>&1 | grep -E 'RESULT')  video $(python3 check.py $MV2 1500 mid 2>&1 | grep RESULT)  overlay $(python3 checkui.py $MV2 1500 40 | tail -1)"; done
+FORCEVER=3 python3 mkrom.py $MV2 1500 40 $MVA >/dev/null; PSGLOG=1 MIDN=2 run C-BIOS_MSX2+
+res "[turbo R PCM (forced)]" "$(python3 checkaud.py $MVA 1500 40 pcm 2>&1 | grep -E 'RESULT')  video $(python3 check.py $MV2 1500 mid 2>&1 | grep RESULT)  overlay $(python3 checkui.py $MV2 1500 40 | tail -1)"
+python3 mkrom.py $MV2 1500 40 >/dev/null; MIDN=2 run C-BIOS_MSX2+
+res "[no MVA: video + overlay, JIFFY clock]" "video $(python3 check.py $MV2 1500 mid 2>&1 | grep RESULT)  overlay $(python3 checkui.py $MV2 1500 40 | tail -1)"
+python3 mkrom.py $MV2 1500 160 >/dev/null; KEYTEST=1 MIDN=2 run C-BIOS_MSX2+
+res "[no MVA: seek keys (JIFFY clock)]" "$(awk '{print $2}' out/cur.log | tr '\n' ' ' | cut -c1-110)"
+# ---- X86MV sound cartridge (fake device in the harness) ----
+CART=1 python3 mkrom.py $MV2 1500 40 >/dev/null; MIDN=2 run C-BIOS_MSX2+
+res "[cartridge: video + overlay + MP3 stream]" "video $(python3 check.py $MV2 1500 mid 2>&1 | grep RESULT)  overlay $(python3 checkui.py $MV2 1500 40 | tail -1)  $(python3 checkcart.py $MV2 1500 | grep -E 'session|RESULT' | tr '\n' ' ')"
+CART=1 python3 mkrom.py $MV2 1500 250 >/dev/null; SLOWKEYS=1 KEYTEST=1 MIDN=2 run C-BIOS_MSX2+
+res "[cartridge: keys, frames shown]" "$(awk '{print $2}' out/cur.log | tr '\n' ' ' | cut -c1-120)"
+res "[cartridge: keys, commands]" "$(python3 checkcart.py $MV2 1500 | grep -E 'commands|RESULT' | tr '\n' ' ')"
+python3 mkrom.py $MV2 1500 40 >/dev/null; MIDN=2 run C-BIOS_MSX2+
+res "[no cartridge, no MVA: notice]" "$(grep -a '^log' out/info.txt | tr -d '\000-\010\016-\037' | cut -c1-80)  video $(python3 check.py $MV2 1500 mid 2>&1 | grep RESULT)"
+PROD=1 python3 mkrom.py $MV2 1500 40 >/dev/null; MIDN=2 run C-BIOS_MSX2+
+res "[release build, empty port bus: notice + video]" "$(grep -a '^log' out/info.txt | tr -d '\000-\010\016-\037' | cut -c1-80)  video $(python3 check.py $MV2 1500 mid 2>&1 | grep RESULT)"
+# ---- V1.2.0: file browser, settings panel, repeat ----
+BR_ROM(){ NOARG=1 PROD=1 python3 mkrom.py $MV2 1500 40 >/dev/null; }
+opens(){ python3 -c "
+raw=open('out/opens.bin','rb').read()
+print(' '.join(raw[i*16:i*16+16].split(b'\\0')[0].decode('latin1') for i in range(32) if raw[i*16] not in (0,255) and not raw[i*16:i*16+16].split(b'\\0')[0].endswith(b'.MVA') and not raw[i*16:i*16+16].split(b'\\0')[0].endswith(b'.mva')))"; }
+BR_ROM
+BTEST="4.0 4.3 8 0x40  5.0 5.3 7 0x80  6.5 6.8 8 0x40  7.3 7.6 7 0x80" TLIMIT=30 run C-BIOS_MSX2+
+res "[browser: enter folder, play X.MV2, back to the list]" "$(opens)  (list shows depth $(python3 -c "print(1)"))"
+BR_ROM
+RELKEYS="0.5 0.8 8 0x40  1.5 1.8 8 0x40  2.5 2.8 7 0x80  5.5 6.0 5 0x01  6.5 6.8 8 0x40  7.5 7.8 7 0x80  8.5 8.8 8 0x40  9.5 9.8 7 0x80  10.5 10.8 7 0x80  11.5 11.8 7 0x04" RELDUMP="9.2 14" TLIMIT=45 run C-BIOS_MSX2+
+res "[settings page: S, FPS on, repeat ALL, ESC]" "panel open: $(cat out/snap_9.2.txt | cut -c1-60) | closed: $(cat out/snap_14.txt | cut -c1-60)"
+res "[repeat ALL: next files in the list]" "$(opens | cut -c1-120)"
+BR_ROM
+RELKEYS="0.5 0.8 8 0x40  1.5 1.8 8 0x40  2.5 2.8 7 0x80  7.0 7.3 7 0x04" RELDUMP="12" TLIMIT=16 run C-BIOS_MSX2+
+res "[ESC while playing: back to the list]" "$(cat out/snap_12.txt | cut -c1-70)  (done=$(grep -a '^done' out/info.txt))"
+python3 mkrom.py $MV2 1500 40 $MVA >/dev/null; run C-BIOS_MSX1
+res "[MSX1]" "$(grep -a '^log' out/info.txt | tr -d '\000-\010\016-\037')"
+sed -i 's/^DOSB    equ     2/DOSB    equ     0/' rt.asm; python3 mkrom.py $MV2 1500 40 $MVA >/dev/null; run C-BIOS_MSX2
+res "[DOS1 answer]" "$(grep -a '^log' out/info.txt | tr -d '\000-\010\016-\037')"
+sed -i 's/^DOSB    equ     0/DOSB    equ     2/' rt.asm
+PROD=1 python3 mkrom.py $MV2 1500 40 $MVA | tail -1

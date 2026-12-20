@@ -1,0 +1,1 @@
+BSTAMP equ 00000H

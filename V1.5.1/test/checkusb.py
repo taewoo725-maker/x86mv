@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+# Check the command log of the fake X86 Multimedia cartridge for the USB drives test (out/fkvlog.bin) and the screens (out/vd_*.bin)
+import sys
+mode = sys.argv[1] if len(sys.argv) > 1 else 'play'
+raw = open('out/fkvlog.bin', 'rb').read()
+n = raw[0]
+recs = [raw[1 + i * 12: 13 + i * 12] for i in range(min(n, 60))]
+cmds = [r for r in recs if r[0] == 3]
+seq = [r[1] for r in cmds if r[1] != 9]
+print('commands:', ' '.join('%02X' % c for c in seq)[:400])
+ok = True
+def chk(name, cond):
+    global ok
+    print('%-62s %s' % (name, 'OK' if cond else 'FAIL'))
+    ok &= bool(cond)
+def first(c, k=0):
+    l = [r for r in cmds if r[1] == c]
+    return l[k] if len(l) > k else None
+chk('IDENT first', seq[:1] == [1])
+chk('CHANGE then VOLS(0), VOLS(1)', seq[1:4] == [0x20, 0x21, 0x21] and first(0x21, 0)[2] == 0 and first(0x21, 1)[2] == 1)
+sel = first(0x22)
+chk('SEL drive 2', sel is not None and sel[2] == 2)
+lst = first(0x24)
+chk('LIST start 0, 8 items, filter 2 (mv2)', lst is not None and lst[2:6] == bytes([0, 0, 8, 2]))
+if mode == 'dir':
+    cds = [r for r in cmds if r[1] == 0x23]
+    chk('CD item 0 (Clips) then CD FFFFh (..)', len(cds) == 2 and list(cds[0][2:4]) == [0, 0] and list(cds[1][2:4]) == [0xFF, 0xFF])
+    chk('LIST of Clips and again of the top folder', len([r for r in cmds if r[1] == 0x24]) == 3)
+    chk('no OPEN', first(0x11) is None)
+if mode == 'play':
+    chg = [r for r in cmds if r[1] == 0x20]
+    chk('CHANGE asked again before the file is opened', len(chg) >= 2)
+    op = first(0x11)
+    chk('OPEN P0,P1 = FFFFh, item 1 (SONG.MV2), SCREEN 2', op is not None and list(op[2:8]) == [0xFF, 0xFF, 1, 0, 2, 192])
+    a = lambda c: seq.index(c) if c in seq else 999
+    chk('INFO, OVL, PLAY follow OPEN', a(0x11) < a(8) < a(0x0D) < a(3))
+    chk('STOP after ESC', 5 in seq)
+    chk('CD never needed for a file in the drive top folder', 0x23 not in seq)
+else:
+    chk('no OPEN when the drive generation changed', first(0x11) is None)
+    chk('no PLAY', 3 not in seq)
+# screens: the list page rows (pattern table rows 3.. contain text)
+def vd(t):
+    try: return open('out/vd_%s.bin' % t, 'rb').read()
+    except Exception: return None
+d = vd('6.9')
+chk('popup screen dumped (rows 5..18 drawn)', d is not None and any(d[5*256:19*256]))
+if mode == 'chg':
+    d2 = vd('10.5')
+    chk('after the refused play: note on row 22', d2 is not None and any(d2[22*256:23*256]))
+info = dict(l.split(None, 1) for l in open('out/info.txt', errors='replace').read().splitlines() if len(l.split(None, 1)) == 2)
+chk('VDP in SCREEN 2 at the end (R#0 = 2)', info.get('R#0', '').strip() == '2')
+print('RESULT:', 'PASS' if ok else 'FAIL')
+sys.exit(0 if ok else 1)

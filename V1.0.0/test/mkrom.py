@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+# Build the harness ROM: bank0 = shim, bank1 = MV2 header, bank2.. = frames A..A+N-1
+import sys, subprocess, os
+src, first, count = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+mva = sys.argv[4] if len(sys.argv) > 4 else None
+here = os.path.dirname(os.path.abspath(__file__))
+d = open(src, 'rb').read()
+hdr = d[:0x4000]
+frames = [d[0x4000 + n * 0x4000: 0x4000 + (n + 1) * 0x4000] for n in range(first, first + count)]
+nbanks = 2 + count
+audb0, audn, ahdr, achunks = nbanks, 0, bytes(16), b''
+if mva:
+    a = open(mva, 'rb').read()
+    ahdr = a[:16]
+    spf = ahdr[13] | (ahdr[14] << 8)
+    data = a[16 + first * spf: 16 + (first + count) * spf]
+    data = data.ljust((len(data) + 511) // 512 * 512, b'\x80')
+    achunks = data
+    audn = len(data) // 512
+open(os.path.join(here, 'nb.inc'), 'w').write('NBANKS equ %d\nAUDB0 equ %d\nAUDN equ %d\nFORCEVER equ %d\n' % (nbanks, audb0, audn, int(os.environ.get('FORCEVER', '0'))))
+open(os.path.join(here, 'mvahdr.inc'), 'w').write('r_hdr: defb ' + ','.join(str(x) for x in ahdr) + '\n')
+def run(*a): subprocess.check_call(a, cwd=here)
+run('pasmo', '--bin', 'x86mv.asm', 'x86mv.com', 'x86mv.sym')
+run('pasmo', '--bin', 'rt.asm', 'rt.bin', 'rt.sym')
+_inc = ''
+for line in open(os.path.join(here, 'rt.sym')):
+    p = line.split()
+    if len(p) == 3 and p[0] in ('r_ver', 'r_fb'):
+        _inc += '%s equ 0%sH\n' % ('R_VER' if p[0] == 'r_ver' else 'R_FB', p[2].rstrip('Hh').lstrip('0'))
+open(os.path.join(here, 'rtsym.inc'), 'w').write(_inc)
+run('pasmo', '--bin', 'shim.asm', 'shim.bin', 'shim.sym')
+shim = open(os.path.join(here, 'shim.bin'), 'rb').read()
+assert len(shim) <= 0x4000, len(shim)
+rom = shim.ljust(0x4000, b'\xff') + hdr + b''.join(frames) + achunks
+size = 1 << (len(rom) - 1).bit_length()
+rom = rom.ljust(max(size, 0x20000), b'\xff')
+open(os.path.join(here, 'harness.rom'), 'wb').write(rom)
+print('ROM', len(rom), 'banks used', nbanks, 'com', os.path.getsize(os.path.join(here, 'x86mv.com')))
+
+# export symbol addresses for the Tcl test script
+syms = {}
+for line in open(os.path.join(here, 'x86mv.sym')):
+    p = line.split()
+    if len(p) == 3 and p[1] == 'EQU':
+        syms[p[0]] = int(p[2].rstrip('Hh'), 16)
+rts = {}
+for line in open(os.path.join(here, 'rt.sym')):
+    p = line.split()
+    if len(p) == 3 and p[1] == 'EQU':
+        rts[p[0]] = int(p[2].rstrip('Hh'), 16)
+with open(os.path.join(here, 'addr.tcl'), 'w') as f:
+    for k in ('dbg_shown', 'dbg_last', 'fpos', 'mloop', 'cur', 'showframe', 'vol_lv', 'paused', 'ui_vis'):
+        f.write('set ::A_%s 0x%04X\n' % (k, syms[k]))
+    f.write('set ::A_done 0x%04X\n' % rts['r_done'])

@@ -1,0 +1,7 @@
+빌드 (mingw, Windows 64비트):
+  x86_64-w64-mingw32-gcc -O2 -Dmain=mva_main -c mvamode.c -o mvamode.o
+  x86_64-w64-mingw32-gcc -O2 -Wall x86mvconv.c mvamode.o -o X86MVCONV.EXE -static -lm
+리눅스에서 시험: gcc 로 같은 명령 (-static 없이).
+결과 풀어 보기: python3 mvdec.py 파일.MV8|MVC|MV5 프레임번호 out.png (MV2 는 ..\test\mv2dec.py).
+사용: X86MVCONV movie.mp4 -fmt 2|5|8|C [-fps 15|7.5|5|3.75] [-aspect crop|fit|stretch] [-dither 0..100] [-ss s] [-t s] [-nosound]
+  -fmt 2 = MV2 (SCREEN 2, 15 fps), 5 = MV5 (SCREEN 5, 16색, 기본 7.5 fps), 8 = MV8 (SCREEN 8, 256색, 기본 5 fps), C = MVC (SCREEN 12, YJK, 기본 5 fps)

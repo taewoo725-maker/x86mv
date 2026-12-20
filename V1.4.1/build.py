@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+# X86MV V1.4.1 build: pasmo (https://pasmo.speccy.org/) is needed.
+#   python3 build.py          -> X86MV.COM
+# X86MV.COM carries the X86 Video client module (vc.asm, assembled at B560h) behind the font.  The module needs the main
+# program's labels and the main program needs the module image, so: main (empty module) -> symbols -> vc.asm -> main again.
+import os, subprocess, sys
+here = os.path.dirname(os.path.abspath(__file__))
+BMLEN = 0xAA0
+def run(*a): subprocess.check_call(a, cwd=here)
+if not os.path.exists(os.path.join(here, 'carttest.inc')):
+    open(os.path.join(here, 'carttest.inc'), 'w').write('CARTTEST equ 0\n')
+open(os.path.join(here, 'vc.bin'), 'wb').write(bytes(BMLEN))
+run('pasmo', '--bin', 'X86MV.ASM', 'X86MV.COM', 'x86mv.sym')
+want = ('br_ins br_cnt br_sel br_top br_entaddr br_host br_prev br_scan br_findprev br_again BR_ENT BR_TMP playfile play_reset fname e_open '
+        'mloop gotidx vmode vsc vcpres nframes cur ui_draw ov_ok ov_on ov_sg vol_lv paused pal JIFFY vdp_init').split()
+out = ''
+for line in open(os.path.join(here, 'x86mv.sym')):
+    p = line.split()
+    if len(p) == 3 and p[1] == 'EQU' and p[0] in want:
+        out += '%s equ 0%s\n' % (p[0], p[2])
+open(os.path.join(here, 'mainsyms.inc'), 'w').write(out)
+run('pasmo', '--bin', 'vc.asm', 'vc.bin', 'vc.sym')
+assert os.path.getsize(os.path.join(here, 'vc.bin')) == BMLEN, 'vc.asm outgrew BMLEN'
+run('pasmo', '--bin', 'X86MV.ASM', 'X86MV.COM', 'x86mv.sym')
+print('X86MV.COM', os.path.getsize(os.path.join(here, 'X86MV.COM')), 'bytes')
