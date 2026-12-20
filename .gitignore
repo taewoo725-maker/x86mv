@@ -15,3 +15,6 @@
 *.o
 *.exe
 __pycache__/
+*.COM
+*.OVL
+*.bin
