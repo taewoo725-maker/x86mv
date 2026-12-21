@@ -128,6 +128,10 @@ int main(int argc, char **argv){
       K ks[]={{3,5,8,6},{8,10,8,6},{13,15,8,5},{18,20,7,7}};
       mem[0xFFF0]=0x76; mem[0xEFFE]=0xF0; mem[0xEFFF]=0xFF; z.sp.w=0xEF00; mem[0xEF00]=0xF0; mem[0xEF01]=0xFF;
       int r=run("dd",0x4009,ks,4,100); printf("r=%d A=%d sel=%d\n",r,z.af.b.h,mem[dds]); shot(out); return 0; }
+
+    if(mode==10){ mem[sym("br_sel")]=3; mem[sym("br_top")]=0; run("show",0x5000,NULL,0,800); mem[sym("vmask")]=7; mem[sym("vsc")]=3; mem[sym("rep")]=1; mem[sym("show_fps")]=1;
+      mem[0xFFF0]=0x76; mem[0xEFFE]=0xF0; mem[0xEFFF]=0xFF; z.sp.w=0xEF00; mem[0xEF00]=0xF0; mem[0xEF01]=0xFF;
+      int r=run("st",0x400F,NULL,0,30); printf("r=%d\n",r); shot(out); return 0; }
     if(mode==3){ loginmask=7; run("pop",sym("VC_POP"),NULL,0,3000); printf("host=%d cnt=%d\n",mem[sym("br_host")],mem[sym("br_cnt")]|(mem[sym("br_cnt")+1]<<8)); mem[sym("br_sel")]=0; mem[sym("br_top")]=0; int r=run("show",0x5000,NULL,0,800); shot(out); printf("r=%d\n",r); return 0; }
     if(mode==4||mode==5){ int want=1; if(mode==4){ run("full",0x5000,NULL,0,800); } mem[sym("br_fmt")]=want; { int t=mem[sym("br_tot")]|(mem[sym("br_tot")+1]<<8); mem[sym("br_cnt")]=t&255; mem[sym("br_cnt")+1]=t>>8; } run("mk",sym("br_mkview"),NULL,0,500); mem[sym("br_sel")]=0; mem[sym("br_sel")+1]=0; mem[sym("br_top")]=0; mem[sym("br_top")+1]=0; mem[sym("br_part")]=(mode==4); int r=run("show",0x5000,NULL,0,800); shot(out); printf("r=%d cnt=%d\n",r,mem[sym("br_cnt")]); return 0; }
     if(mode==2){ int keys[]={1,3,1,0,2,2,1,1,1,1,1,1,1,1,3,3}; const char*kn[]={"down","right","down","up","left","left"};

@@ -116,6 +116,10 @@ int main(int argc, char **argv){
       cart=0; boot(ui,off); memcpy(mem+0x4000,ovl+off+0x4000,4096); mem[t_ok_a]=1; curdrv=2;
       { K ks[]={{3,5,8,6},{8,10,7,7}}; r=run("dd4",0x500C,ks,2,3000); } snprintf(d,sizeof d,"r=%d host=%d curdrv=%d",r,hostv(),curdrv);
       verdict("D4 카트리지 없음: 드롭다운 A: B: C: 에서 아래는 끝 → C: 그대로", r==0 && hostv()==0 && curdrv==2, d);
+
+      cart=0; boot(ui,off); memcpy(mem+0x4000,ovl+off+0x4000,4096); mem[t_ok_a]=1; curdrv=2; mem[sym("vmask")]=7; mem[sym("vsc")]=0; mem[sym("rep")]=0; mem[sym("show_fps")]=0;
+      { K ks[]={{3,5,7,7},{8,10,8,6},{13,15,7,7},{18,20,8,6},{23,25,7,7},{28,30,7,2}}; r=run("st1",0x500F,ks,6,3000); } snprintf(d,sizeof d,"r=%d vsc=%d rep=%d fps=%d",r,mem[sym("vsc")],mem[sym("rep")],mem[sym("show_fps")]);
+      verdict("S1 설정 드롭다운: ENTER(SCREEN 다음), 아래 ENTER(REPEAT), 아래 ENTER(FPS), ESC", r==0 && mem[sym("vsc")]==1 && mem[sym("rep")]==1 && mem[sym("show_fps")]==1, d);
       printf("bad=%d\n",bad); return bad; }
     /* 1. DOS only: D -> the list shows A: B: C: (C: selected), BS goes back to the folder list of C: */
     cart=0; boot(ui,off); r=run("1",sym("VC_POP"),none,0,2000); names(nm,sizeof nm);

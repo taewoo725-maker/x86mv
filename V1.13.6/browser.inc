@@ -682,7 +682,7 @@ br_again:
 br_loop:halt
         call    se_s                    ; S: the settings page (MP4 SCREEN, SHOW FPS, REPEAT)
         or      a
-        jp      nz,br_settings
+        jp      nz,5000h+15             ; V1.13.6: S = the settings dropdown (the list module +15; it falls back to the page)
         call    br_vk                   ; V1.12.0: V = the MP4 SCREEN
         call    VC_KEYD                 ; D: V1.13.6 the drive dropdown (the list module +12; it falls back to the drive list)
         or      a

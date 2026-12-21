@@ -24,6 +24,7 @@ BR_ENT  equ     6000h
         jp      t_keys                  ; +6 V1.13.6: the help bar (moved here from the list module)
         jp      t_dd                    ; +9 V1.13.6: the dropdown
         jp      t_drv                   ; +12 V1.13.6: the drive dropdown (D key)
+        jp      t_set                   ; +15 V1.13.6: the settings dropdown (S key)
 t_info:        ; length and size: files of the DOS drive only
         ld      hl,(u_ent)
         ld      a,(hl)
@@ -1586,6 +1587,95 @@ dv_s2:  ld      a,b
 dv_o:   defw    0
 dv_i:   defb    0
 dd_one: defb    0
-dd_buf: defs    300
+dd_buf: defs    168
+
+; ======================= V1.13.6: the settings dropdown (S key): MP4 SCREEN, REPEAT, SHOW FPS; ENTER steps the value, ESC closes =======================
+t_set:  ld      a,1
+        ld      (dd_one),a
+zs_l:   ld      hl,dd_buf
+        ld      (dd_tab),hl
+        ld      (dv_o),hl
+        ld      a,(vsc)
+        ld      hl,s_vsc
+        ld      bc,10
+        call    zs_ix
+        ld      de,sl0
+        call    zs_it
+        ld      a,(rep)
+        ld      hl,s_rep
+        ld      bc,4
+        call    zs_ix
+        ld      de,sl2
+        call    zs_it
+        ld      a,(show_fps)
+        and     1
+        ld      hl,s_off
+        ld      bc,4
+        call    zs_ix
+        ld      de,sl1
+        call    zs_it
+        ld      a,3
+        ld      (dd_n),a
+        ld      a,(zs_sel)
+        ld      (dd_sel),a
+        ld      hl,290
+        ld      (dd_x),hl
+        ld      hl,15
+        ld      (dd_y),hl
+        ld      hl,190
+        ld      (dd_w),hl
+        call    t_dd
+        cp      0FFh
+        ret     z
+        ld      (zs_sel),a
+        or      a
+        jr      nz,zs_1
+        ld      b,1
+        call    sc_cyc                  ; MP4 SCREEN: the next one this machine can use
+        jp      zs_l
+zs_1:   cp      1
+        jr      nz,zs_2
+        ld      a,(rep)                 ; REPEAT OFF -> ONE -> ALL
+        inc     a
+        cp      3
+        jr      c,zs_3
+        xor     a
+zs_3:   ld      (rep),a
+        jp      zs_l
+zs_2:   ld      a,(show_fps)
+        xor     1
+        ld      (show_fps),a
+        jp      zs_l
+; HL = HL + A * BC
+zs_ix:  or      a
+        ret     z
+zs_x:   add     hl,bc
+        dec     a
+        jr      nz,zs_x
+        ret
+; DE = the label, HL = the value: "label: value",0 at (dv_o)
+zs_it:  push    hl
+        ld      hl,(dv_o)
+zs_a:   ld      a,(de)
+        or      a
+        jr      z,zs_b
+        ld      (hl),a
+        inc     hl
+        inc     de
+        jr      zs_a
+zs_b:   ld      (hl),':'
+        inc     hl
+        ld      (hl),' '
+        inc     hl
+        pop     de
+zs_c:   ld      a,(de)
+        ld      (hl),a
+        inc     hl
+        inc     de
+        or      a
+        jr      nz,zs_c
+        ld      (dv_o),hl
+        ret
+zs_sel: defb    0
         defs    4000h+0FFEh-$
         defw    BSTAMP
