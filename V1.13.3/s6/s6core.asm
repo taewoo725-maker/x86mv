@@ -341,28 +341,6 @@ s6_frame:
         defw    6
         defb    2,C_BLUE,C_WHITE
         defb    "X86MV",0,"X86MV",0
-        ld      de,BR_STR               ; the number of entries at the right end ("19" / "19개")
-        ld      hl,(br_cnt)
-        call    utoa
-        ld      hl,s_gae
-        ld      bc,3
-        ldir
-        xor     a
-        ld      (de),a
-        ld      hl,506
-        ld      (s6_tx),hl
-        ld      a,2
-        ld      (s6_ty),a
-        ld      a,C_GREY
-        ld      (s6_fg),a
-        xor     a
-        ld      (s6_bg),a
-        ld      a,1
-        ld      (s6_al),a
-        ld      hl,500
-        ld      (s6_lim),hl
-        ld      hl,BR_STR
-        call    s6_u8
         call    s6_path                 ; V1.12.0: the path in yellow in the title bar (no path box, no column heads)
         ld      hl,52
         ld      (s6_tx),hl
@@ -966,7 +944,10 @@ si_a:   ld      hl,(br_note)
         call    s6_bbar
         jr      si_c
 si_b:   call    s6_ibar2
-si_c:   ld      a,C_BLACK
+si_c:   call    s6_rect                 ; the title bar right end: "SCREEN n" (module X86MVT) and "sel/count"
+        defw    400,0,112,13
+        defb    0
+        ld      a,C_BLACK
         ld      (s6_fg),a
         xor     a
         ld      (s6_al),a
@@ -1018,7 +999,7 @@ sf_nm:  ld      hl,(br_cnt)
         ld      (u_bg),a
         ld      a,C_GREY
         ld      (u_fg),a
-        ld      hl,436
+        ld      hl,466
         ld      (u_rx),hl
         call    T_INFO
 sf_cn:  ld      hl,(br_cnt)
@@ -1040,7 +1021,7 @@ sf_cn:  ld      hl,(br_cnt)
         ld      (s6_fg),a
         ld      a,1
         ld      (s6_al),a
-        ld      a,200
+        ld      a,2
         ld      (s6_ty),a
         ld      hl,506
         ld      (s6_tx),hl

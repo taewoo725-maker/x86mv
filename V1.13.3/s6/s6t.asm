@@ -215,7 +215,9 @@ ts_f:   inc     hl
         xor     a
         ld      (de),a
         call    s6_setrow
-        ld      hl,340                  ; V1.13.3: one bar with the keys: SCREEN n at x 340
+        ld      a,2                     ; the text row of the title bar
+        ld      (s6_ty),a
+        ld      hl,418                  ; V1.13.3: SCREEN n in the title bar (x 418, text row 2)
         ld      (s6_tx),hl
         ld      hl,th_sc
         jp      s6_u8
