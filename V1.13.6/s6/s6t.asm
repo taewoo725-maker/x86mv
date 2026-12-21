@@ -25,6 +25,7 @@ BR_ENT  equ     6000h
         jp      t_dd                    ; +9 V1.13.6: the dropdown
         jp      t_drv                   ; +12 V1.13.6: the drive dropdown (D key)
         jp      t_set                   ; +15 V1.13.6: the settings dropdown (S key)
+        jp      t_ttl                   ; +18 V1.13.6: the arrows of the title bar
 t_info:        ; length and size: files of the DOS drive only
         ld      hl,(u_ent)
         ld      a,(hl)
@@ -1496,6 +1497,12 @@ dv_l:   ld      a,(dv_i)
         ld      hl,DV_N
         cp      (hl)
         jr      nc,dv_d
+        ld      hl,(dv_o)               ; the buffer is small: no more rows when it is nearly full
+        ld      de,dd_buf+112
+        or      a
+        sbc     hl,de
+        jr      nc,dv_d
+        ld      a,(dv_i)
         call    dp_idof
         bit     7,a
         jr      nz,dv_u
@@ -1550,8 +1557,8 @@ dv_z:   xor     a
         ld      (dv_o),de
 dv_n:   ld      hl,dv_i
         inc     (hl)
-        jr      dv_l
-dv_d:   ld      a,(DV_N)
+        jp      dv_l
+dv_d:   ld      a,(dv_i)
         ld      (dd_n),a
         ld      a,(DV_CUR)
         ld      c,a
@@ -1570,7 +1577,11 @@ dv_s:   ld      a,(DV_N)
         jr      nz,dv_s2
         ld      b,0
 dv_s2:  ld      a,b
-        ld      (dd_sel),a
+        ld      hl,dd_n
+        cp      (hl)
+        jr      c,dv_s3
+        xor     a
+dv_s3:  ld      (dd_sel),a
         ld      a,1
         ld      (dd_one),a
         ld      hl,100
@@ -1587,7 +1598,7 @@ dv_s2:  ld      a,b
 dv_o:   defw    0
 dv_i:   defb    0
 dd_one: defb    0
-dd_buf: defs    168
+dd_buf: defs    130
 
 ; ======================= V1.13.6: the settings dropdown (S key): MP4 SCREEN, REPEAT, SHOW FPS; ENTER steps the value, ESC closes =======================
 t_set:  ld      a,1
@@ -1677,5 +1688,62 @@ zs_c:   ld      a,(de)
         ld      (dv_o),hl
         ret
 zs_sel: defb    0
+
+; ======================= V1.13.6: the title bar arrows: behind the path (D = the drives) and "SETUP v" (S = the settings) =======================
+t_ttl:  ld      hl,(s6_cx)              ; the path was just drawn at x 52
+        ld      de,60
+        add     hl,de
+        call    t_tri
+        ld      hl,340
+        ld      (s6_tx),hl
+        ld      a,2
+        ld      (s6_ty),a
+        ld      a,C_GREY
+        ld      (s6_fg),a
+        xor     a
+        ld      (s6_bg),a
+        ld      (s6_al),a
+        ld      hl,400
+        ld      (s6_lim),hl
+        ld      hl,tt_s
+        call    lb_draw
+        ld      hl,(s6_cx)
+        ld      de,346
+        add     hl,de
+; a small triangle pointing down, 7 pixels wide, at x = HL, y 4..7
+t_tri:  ld      (tt_x),hl
+        xor     a
+tr_l:   ld      (tt_i),a
+        ld      e,a
+        ld      d,0
+        ld      hl,(tt_x)
+        add     hl,de
+        ld      (s6_rx),hl
+        ld      a,(tt_i)
+        add     a,4
+        ld      l,a
+        ld      h,0
+        ld      (s6_ry),hl
+        ld      a,(tt_i)
+        add     a,a
+        ld      c,a
+        ld      a,7
+        sub     c
+        ld      l,a
+        ld      h,0
+        ld      (s6_rw),hl
+        ld      hl,1
+        ld      (s6_rh),hl
+        ld      a,C_BLUE
+        ld      (s6_rc),a
+        call    s6_fill
+        ld      a,(tt_i)
+        inc     a
+        cp      4
+        jr      nz,tr_l
+        ret
+tt_s:   defb    "SETUP",0,"설정",0
+tt_x:   defw    0
+tt_i:   defb    0
         defs    4000h+0FFEh-$
         defw    BSTAMP

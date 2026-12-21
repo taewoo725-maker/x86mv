@@ -36,6 +36,7 @@ T_THUMB equ     4003h
 T_KEYS  equ     4006h                   ; V1.13.6: the help bar
 T_DRV   equ     400Ch                   ; V1.13.6: the drive dropdown; a chosen drive goes on in dp_go (never comes back), a cancel returns
 T_SET   equ     400Fh                   ; V1.13.6: the settings dropdown
+T_TTL   equ     4012h                   ; V1.13.6: the arrows of the title bar
 T_DD    equ     4009h                   ; V1.13.6: the dropdown (dd_* variables set by the caller): A = the chosen item, 0FFh = cancelled
 OFS_T   equ     4000h                   ; its place in X86MV.OVL
 MB_BUF  equ     6FA0h                   ; the program folder (main: mb_buf)
@@ -361,6 +362,9 @@ s6_frame:
         ld      (s6_lim),hl
         ld      hl,BR_STR
         call    s6_u8
+        ld      a,(t_ok)                ; V1.13.6: the arrow behind the path (D) and "SETUP v" (S) in the title bar
+        or      a
+        call    nz,T_TTL
         ld      a,(br_fmt)              ; MP4: the SCREEN it will be shown on (V changes it)
         cp      9
         ret     nz
