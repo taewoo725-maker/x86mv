@@ -34,6 +34,7 @@ LIST_Y  equ     16+DY13
 T_INFO  equ     4000h                   ; V1.12.0: X86MVT.OVL (thumbnails, length, size) is read to 4000h (the audio ring is free while the list is shown)
 T_THUMB equ     4003h
 T_KEYS  equ     4006h                   ; V1.13.6: the help bar
+T_DRV   equ     400Ch                   ; V1.13.6: the drive dropdown; a chosen drive goes on in dp_go (never comes back), a cancel returns
 T_DD    equ     4009h                   ; V1.13.6: the dropdown (dd_* variables set by the caller): A = the chosen item, 0FFh = cancelled
 OFS_T   equ     4000h                   ; its place in X86MV.OVL
 MB_BUF  equ     6FA0h                   ; the program folder (main: mb_buf)
@@ -52,8 +53,17 @@ ELSE
         jp      s6_upd                  ; +3 selection moved
         jp      s6_nop                  ; +6 (the drive popup is gone since V1.11.49)
         jp      s6_gm                   ; +9 V1.12.0: A = 0 up, 1 down, 2 left, 3 right: move the tile selection and redraw
+        jp      s6_dd                   ; +12 V1.13.6: the drive dropdown (the T module); then the list again
 ENDIF
 s6_nop: ret
+IF S6SET
+ELSE
+s6_dd:  ld      a,(t_ok)                ; V1.13.6: D = the drives as a dropdown under the title bar (built by the T module)
+        or      a
+        jp      z,VC_POP                ; no T module: the old drive list
+        call    T_DRV
+        jp      br_again
+ENDIF
 
         include "s6eng.inc"
 

@@ -76,7 +76,7 @@ open(os.path.join(here, 'X86MVM.OVL'), 'wb').write(part1 + part2)
 print('X86MVM.OVL', len(part1), '+', len(part2), 'bytes; first piece', 0xFFE - (sym['m8_end_of_module'] - 0x5000), 'free; second piece', 0xD000 - sym['PART2'] - len(part2), 'free')
 
 # the SCREEN 6 look of the list (s6/s6ui.asm at 5000h; the list itself stays in browser.inc) against the final symbols
-ws = ('DEFER_ON s_ovl br_part br_fmt br_tot set_old fitm s_fit s_vsc s_off s_on s_rep vsc show_fps rep set_sel br_cnt br_sel br_top br_host br_note br_entaddr utoa br_upath br_osel br_otop bl_ty gen vdplv').split()
+ws = ('DEFER_ON s_ovl br_part br_fmt br_tot set_old fitm s_fit s_vsc s_off s_on s_rep vsc show_fps rep set_sel br_cnt br_sel br_top br_host br_note br_entaddr utoa br_upath br_osel br_otop bl_ty gen vdplv br_again VC_POP').split()
 out = ''
 for line in open(os.path.join(here, 'x86mv.sym')):
     p = line.split()
@@ -84,7 +84,7 @@ for line in open(os.path.join(here, 'x86mv.sym')):
         out += '%s equ 0%s\n' % (p[0], p[2])
 for line in open(os.path.join(here, 'vc.sym')):
     p = line.split()
-    if len(p) == 3 and p[1] == 'EQU' and p[0] in ('vx_cmd', 'vx_par', 'vx_rd', 'vx_st'):
+    if len(p) == 3 and p[1] == 'EQU' and p[0] in ('vx_cmd', 'vx_par', 'vx_rd', 'vx_st', 'dp_build', 'dp_curid', 'dp_idof', 'dp_nmadr', 'dp_go', 'dp_save'):
         out += '%s equ 0%s\n' % (p[0], p[2])
 open(os.path.join(here, 's6', 's6syms.inc'), 'w').write(out)
 subprocess.check_call([sys.executable, 'mkhanfont.py'], cwd=os.path.join(here, 's6'))   # V1.11.27: the built-in Hangul dot fonts

@@ -23,6 +23,7 @@ BR_ENT  equ     6000h
         jp      t_thumb
         jp      t_keys                  ; +6 V1.13.6: the help bar (moved here from the list module)
         jp      t_dd                    ; +9 V1.13.6: the dropdown
+        jp      t_drv                   ; +12 V1.13.6: the drive dropdown (D key)
 t_info:        ; length and size: files of the DOS drive only
         ld      hl,(u_ent)
         ld      a,(hl)
@@ -1438,11 +1439,22 @@ dr_c:   ld      (s6_rc),a
         dec     hl
         ld      (s6_lim),hl
         ld      hl,(dd_p)
+        ld      a,(dd_one)              ; one string (the drives) or an English,Korean pair
+        or      a
+        jr      nz,dr_1
         call    lb_draw
-        ld      (dd_p),hl
+        jr      dr_n
+dr_1:   push    hl
+        call    s6_u8
+        pop     hl
+dr_e:   ld      a,(hl)
+        inc     hl
+        or      a
+        jr      nz,dr_e
+dr_n:   ld      (dd_p),hl
         ld      hl,dd_i
         inc     (hl)
-        jr      dr_l
+        jp      dr_l
 dd_12:  ld      l,a                     ; HL = 12 * A
         ld      h,0
         ld      e,l
@@ -1462,5 +1474,118 @@ dd_n:   defb    0
 dd_sel: defb    0
 dd_i:   defb    0
 dd_pv:  defw    0
+
+; ======================= V1.13.6: the drive dropdown (D key) =======================
+DV_N    equ     7000h                   ; vc.asm: dp_n, dp_sel, dp_cur
+DV_SEL  equ     7001h
+DV_CUR  equ     7002h
+t_drv:  ld      a,(br_host)
+        cp      3
+        ret     z                       ; the drive list is up already
+        call    dp_build                ; (the same steps as vc_pop)
+        call    dp_curid
+        ld      (DV_CUR),a
+        call    dp_save
+        ld      hl,dd_buf
+        ld      (dd_tab),hl
+        ld      (dv_o),hl
+        xor     a
+        ld      (dv_i),a
+dv_l:   ld      a,(dv_i)
+        ld      hl,DV_N
+        cp      (hl)
+        jr      nc,dv_d
+        call    dp_idof
+        bit     7,a
+        jr      nz,dv_u
+        ld      (td_dv),a               ; a DOS drive: "A:" and the kind from the cartridge (no DOS call: an empty floppy never comes back)
+        add     a,'A'
+        ld      hl,(dv_o)
+        ld      (hl),a
+        inc     hl
+        ld      (hl),':'
+        inc     hl
+        ld      (hl),0
+        ld      (dv_o),hl
+        call    td_q2
+        ld      a,(RB2)
+        or      a
+        jr      nz,dv_x                 ; no answer: only "A:"
+        ld      a,(RB2+7)
+        cp      5
+        ld      hl,s_hdd
+        jr      nz,dv_t
+        ld      hl,s_dsk
+dv_t:   ld      de,(dv_o)
+        ld      a,' '
+        ld      (de),a
+        inc     de
+dv_c:   ld      a,(hl)
+        ld      (de),a
+        inc     hl
+        inc     de
+        or      a
+        jr      nz,dv_c
+        dec     de
+        ld      (dv_o),de
+dv_x:   ld      hl,(dv_o)
+        inc     hl
+        ld      (dv_o),hl
+        jr      dv_n
+dv_u:   ld      a,(dv_i)                ; a USB drive: its name
+        call    dp_nmadr
+        ld      de,(dv_o)
+        ld      b,12
+dv_k:   ld      a,(hl)
+        or      a
+        jr      z,dv_z
+        ld      (de),a
+        inc     hl
+        inc     de
+        djnz    dv_k
+dv_z:   xor     a
+        ld      (de),a
+        inc     de
+        ld      (dv_o),de
+dv_n:   ld      hl,dv_i
+        inc     (hl)
+        jr      dv_l
+dv_d:   ld      a,(DV_N)
+        ld      (dd_n),a
+        ld      a,(DV_CUR)
+        ld      c,a
+        ld      b,0
+dv_f:   ld      a,(DV_N)
+        cp      b
+        jr      z,dv_s
+        ld      a,b
+        call    dp_idof
+        cp      c
+        jr      z,dv_s
+        inc     b
+        jr      dv_f
+dv_s:   ld      a,(DV_N)
+        cp      b
+        jr      nz,dv_s2
+        ld      b,0
+dv_s2:  ld      a,b
+        ld      (dd_sel),a
+        ld      a,1
+        ld      (dd_one),a
+        ld      hl,100
+        ld      (dd_x),hl
+        ld      hl,15
+        ld      (dd_y),hl
+        ld      hl,180
+        ld      (dd_w),hl
+        call    t_dd
+        cp      0FFh
+        ret     z
+        ld      (DV_SEL),a
+        jp      dp_go
+dv_o:   defw    0
+dv_i:   defb    0
+dd_one: defb    0
+dd_buf: defs    300
         defs    4000h+0FFEh-$
         defw    BSTAMP
