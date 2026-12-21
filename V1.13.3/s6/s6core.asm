@@ -29,7 +29,8 @@ C_GREY  equ     5
 C_MID   equ     6
 BARH    equ     164                     ; V1.13.0: the scroll bar is 164 pixels high from y = 16
 CELLS   equ     16                      ; the 4 x 4 tiles of the right side
-LIST_Y  equ     16
+DY13    equ     6                       ; V1.13.3: the panel, the tiles and the scroll bar are 6 pixels lower
+LIST_Y  equ     16+DY13
 T_INFO  equ     4000h                   ; V1.12.0: X86MVT.OVL (thumbnails, length, size) is read to 4000h (the audio ring is free while the list is shown)
 T_THUMB equ     4003h
 OFS_T   equ     4000h                   ; its place in X86MV.OVL
@@ -387,7 +388,7 @@ s6_side:ld      a,(br_host)
         ret     nz                      ; the library and the drive list have no modes
         xor     a
         ld      (u_i),a
-        ld      a,19
+        ld      a,19+DY13               ; V1.13.3: the content area 6 pixels lower (equal space above and below)
         ld      (u_ty),a
 sd_l:   ld      a,(u_i)
         or      a
@@ -583,7 +584,7 @@ sr_x1:  djnz    sr_x
         rrca
         and     3
         ld      b,a
-        ld      a,17
+        ld      a,17+DY13
         inc     b
         jr      sr_t
 sr_y:   add     a,41
@@ -857,7 +858,7 @@ gm_s:   ld      (br_sel),hl
 gm_a:   jp      s6_upd
 ; scroll bar x 506..509, y 16..179: the track panel coloured, the thumb blue (its height = tiles shown / entries, its place = the first tile shown / entries)
 s6_bar: call    s6_rect
-        defw    506,16,4,164
+        defw    506,16+DY13,4,164
         defb    C_PANEL
         ld      hl,(br_cnt)
         ld      a,h
