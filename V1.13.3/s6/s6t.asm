@@ -1,0 +1,1233 @@
+; ============================================================
+;  s6t.asm - X86MVT (V1.12.0): the thumbnail module, read to 4000h by the list (s6_ldt) after X86MVUI.OVL
+;  +0 t_info: the length and the size of the entry u_ent in the tile (u_tx, u_ty, u_rx, u_fg, u_bg set by s6_row)
+;  +3 t_thumb: the picture of the tile
+;  build: pasmo --bin s6t.asm X86MVT.OVL   (s6syms.inc = main symbols, s6uisyms.inc = symbols of the list module)
+; ============================================================
+        org     4000h
+        include "s6syms.inc"
+        include "s6uisyms.inc"
+        include "stampm.inc"
+C_YELL  equ     3
+        include "s6vars.inc"
+BR_STR  equ     7F90h
+DRVE    equ     9040h                   ; 8 bytes: 1 = the drive is an empty floppy (cleared with the tags)
+BDOS    equ     0005h
+BR_ENT  equ     6000h
+        jp      t_info
+        jp      t_thumb
+t_info:        ; length and size: files of the DOS drive only
+        ld      hl,(u_ent)
+        ld      a,(hl)
+        cp      2
+        ret     nz
+        ld      a,(br_host)
+        or      a
+        ret     nz                      ; the cartridge folders and the USB give no size here
+        ld      hl,(u_ent)
+        inc     hl
+        ld      b,13
+sw_d:   ld      a,(hl)
+        or      a
+        ret     z
+        inc     hl
+        cp      '.'
+        jr      z,sw_x
+        djnz    sw_d
+        ret
+sw_x:   ld      de,BR_STR               ; extension (up to 3 characters) -> BR_STR
+        ld      b,3
+sw_y:   ld      a,(hl)
+        or      a
+        jr      z,sw_z
+        ld      (de),a
+        inc     hl
+        inc     de
+        djnz    sw_y
+sw_z:   xor     a
+        ld      (de),a
+        call    t_scr                   ; V1.13.0: "SCREEN n" of the movie format on the info line
+        ld      hl,(u_ent)
+        ld      de,14
+        add     hl,de
+        ld      e,(hl)
+        inc     hl
+        ld      d,(hl)
+        ld      (u_sz),de
+        ld      a,d
+        or      e
+        ret     z
+        ld      a,(BR_STR)              ; the length: MV files only (from the size and the format)
+        and     0DFh
+        cp      'M'
+        jp      nz,sw_sz
+        ld      a,(BR_STR+1)
+        and     0DFh
+        cp      'V'
+        jp      nz,sw_sz
+        ld      a,(BR_STR+2)
+        cp      'a'
+        jr      c,sw_u
+        and     0DFh
+sw_u:   ld      hl,s_tm
+        ld      b,3
+sw_s:   cp      (hl)
+        jr      z,sw_s1
+        inc     hl
+        inc     hl
+        inc     hl
+        inc     hl
+        djnz    sw_s
+        ld      hl,s_tm+12              ; the other formats: 5 frames per second, 54272 bytes
+sw_s1:  inc     hl
+        ld      a,(hl)
+        ld      (u_am),a
+        inc     hl
+        ld      e,(hl)
+        inc     hl
+        ld      d,(hl)
+        ld      (u_dv),de
+        ld      hl,(u_sz)
+        call    div16
+        push    bc
+        ld      a,(u_am)
+        call    mulA
+        pop     bc
+        push    hl
+        ld      h,b
+        ld      l,c
+        ld      a,(u_am)
+        call    mulA
+        ld      de,(u_dv)
+        call    div16
+        pop     de
+        add     hl,de                   ; seconds
+        ld      de,60
+        call    div16                   ; HL minutes, BC seconds
+        push    bc
+        ld      de,BR_STR
+        call    utoa
+        ld      a,':'
+        ld      (de),a
+        inc     de
+        pop     bc
+        ld      a,c
+        ld      c,'0'
+sw_t:   cp      10
+        jr      c,sw_t1
+        sub     10
+        inc     c
+        jr      sw_t
+sw_t1:  ld      b,a
+        ld      a,c
+        ld      (de),a
+        inc     de
+        ld      a,b
+        add     a,'0'
+        ld      (de),a
+        inc     de
+        xor     a
+        ld      (de),a
+        call    s6_setrow
+        ld      a,1
+        ld      (s6_al),a
+        ld      hl,(u_rx)
+        ld      (s6_tx),hl
+        ld      hl,BR_STR
+        call    s6_u8
+sw_sz:  ld      hl,(u_rx)               ; the size ends 40 pixels right of the length (V1.13.3: was 66)
+        ld      de,40
+        add     hl,de
+        ld      (u_rx),hl
+        ld      hl,(u_sz)               ; 4 KB units: K below 1000 K, else M with one decimal
+        ld      de,BR_STR
+        ld      a,h
+        or      a
+        jr      nz,sz_m
+        ld      a,l
+        cp      250
+        jr      c,sz_k
+sz_m:   ld      a,h
+        ld      c,l
+        ld      l,a
+        ld      h,0
+        push    bc
+        call    utoa
+        pop     bc
+        ld      a,'.'
+        ld      (de),a
+        inc     de
+        ld      h,0
+        ld      l,c
+        ld      b,h
+        ld      c,l
+        add     hl,hl
+        add     hl,hl
+        add     hl,bc
+        add     hl,hl
+        ld      a,h
+        add     a,'0'
+        ld      (de),a
+        inc     de
+        ld      a,'M'
+        jr      sz_e
+sz_k:   add     hl,hl
+        add     hl,hl
+        call    utoa
+        ld      a,'K'
+sz_e:   ld      (de),a
+        inc     de
+        xor     a
+        ld      (de),a
+        call    s6_setrow
+        ld      a,1
+        ld      (s6_al),a
+        ld      hl,(u_rx)
+        ld      (s6_tx),hl
+        ld      hl,BR_STR
+        jp      s6_u8
+
+
+; "SCREEN n" for MV2..MVC at x 150 of the info line (BR_STR keeps the extension)
+t_scr:  ld      a,(BR_STR+1)
+        and     0DFh
+        cp      'V'
+        ret     nz
+        ld      a,(BR_STR+2)
+        cp      'a'
+        jr      c,ts_u
+        and     0DFh
+ts_u:   ld      b,a
+        ld      hl,ts_tab
+ts_l:   ld      a,(hl)
+        or      a
+        ret     z
+        cp      b
+        jr      z,ts_f
+        inc     hl
+        inc     hl
+        inc     hl
+        jr      ts_l
+ts_f:   inc     hl
+        ld      de,th_sc+7
+        ldi
+        ldi
+        xor     a
+        ld      (de),a
+        call    s6_setrow
+        ld      hl,340                  ; V1.13.3: one bar with the keys: SCREEN n at x 340
+        ld      (s6_tx),hl
+        ld      hl,th_sc
+        jp      s6_u8
+ts_tab: defb    '2','2',0, '5','5',0, '6','6',0, '7','7',0, '8','8',0, 'A','1','0', 'B','1','1', 'C','1','2', 0
+th_sc:  defb    "SCREEN ",0,0,0,0
+; third letter, multiplier, divisor: seconds = size (4 KB units) * multiplier / divisor (frame size and default speed of the format)
+s_tm:   defb    '2',1
+        defw    60
+        defb    '5',8
+        defw    435
+        defb    '6',8
+        defw    435
+        defb    '7',4                   ; default entry
+        defw    265
+
+
+
+; the tile of a DOS drive (name "A:"): "Hard Disk" (4 MB or more) or "Disk", and its size from _ALLOC; a drive without a disk: "Disk" and "빈 디스크"
+t_drive:ld      hl,(u_ent)
+        inc     hl
+        ld      a,(hl)
+        and     0DFh
+        sub     'A'
+        ret     c
+        cp      8
+        ret     nc
+        ld      e,a
+        inc     hl
+        ld      a,(hl)
+        cp      ':'
+        ret     nz
+        inc     hl
+        ld      a,(hl)
+        or      a
+        ret     nz                      ; a USB drive name
+        ld      a,e                     ; E = drive 0..7
+        ld      (td_dv),a
+        ld      a,4                     ; V1.13.0: the text stands on the panel colour of the picture area
+        ld      (u_bg),a
+        ld      a,1
+        ld      (u_fg),a
+        ld      d,0
+        ld      hl,DRVE
+        add     hl,de
+        ld      (td_pe),hl
+        ld      (hl),0                  ; (1 = an empty floppy: the main program does not enter it)
+        call    td_q2                   ; the cartridge (OUT 3Dh DEVICE_QUERY 2, the device number = the drive letter order): kind and size - DOS is NOT asked (an empty floppy never comes back from it)
+        or      a
+        jp      nz,td_unk               ; no answer (no VHD cartridge): only the name
+        ld      a,(RB2)
+        or      a
+        jp      nz,td_unk               ; (another version of the driver)
+        ld      a,(RB2+3)               ; the sectors (24 bits) / 8 = 4 KB units
+        ld      l,a
+        ld      a,(RB2+4)
+        ld      e,a
+        ld      a,(RB2+5)
+        ld      d,a
+        ld      b,3
+td_sh:  srl     d
+        rr      e
+        rr      l
+        djnz    td_sh
+        ld      h,e
+        ld      a,d
+        or      a
+        jr      z,td_s1
+        ld      hl,0FFFFh
+td_s1:  ld      (u_sz),hl
+        xor     a
+        ld      (td_er),a
+        ld      a,(RB2+7)               ; flags: 05h = a floppy
+        cp      5
+        ld      hl,s_hdd
+        jr      nz,td_t                 ; a hard disk
+        ld      hl,s_dsk
+        push    hl
+        call    td_q4                   ; DEVICE_QUERY 4: B = 1 when a disk is in
+        pop     hl
+        ld      a,b
+        or      a
+        jr      nz,td_t
+        ld      a,1                     ; an empty floppy
+        ld      (td_er),a
+        push    hl
+        ld      hl,(td_pe)
+        ld      (hl),1
+        pop     hl
+td_t:   push    hl
+        ld      a,(u_ty)
+        add     a,5
+        ld      (u_ty),a
+        call    s6_setrow
+        ld      hl,(u_tx)
+        ld      de,28
+        add     hl,de
+        ld      (s6_tx),hl
+        pop     hl
+        call    s6_u8
+        ld      a,(u_ty)
+        add     a,12
+        ld      (u_ty),a
+        ld      a,(td_er)
+        cp      2
+        ret     z
+        or      a
+        jr      z,td_z
+        call    s6_setrow               ; empty: the words under the kind
+        ld      hl,(u_tx)
+        ld      de,28
+        add     hl,de
+        ld      (s6_tx),hl
+        ld      hl,s_nod
+        jp      s6_u8
+td_z:   ld      hl,(u_tx)
+        ld      de,24
+        add     hl,de
+        ld      (u_rx),hl
+        jp      sw_sz
+td_unk: ret                             ; not answered: only the name
+td_q4:  ld      a,4
+        jr      td_qq
+td_q2:  ld      a,2
+td_qq:  push    af
+        ld      a,(td_dv)
+        inc     a
+        ld      c,a                     ; the device number 1..8
+        ld      b,0
+        ld      hl,RB2
+        ld      (hl),0FFh
+        pop     af
+        out     (3Dh),a                 ; answered before the next instruction
+        ret
+td_pe:  defw    0
+td_dv:  defb    0
+td_er:  defb    0
+s_hdd:  defb    "Hard Disk",0
+s_dsk:  defb    "Disk",0
+s_nod:  defb    "빈 디스크",0
+; ===================================================================
+; the picture of a tile: the frame at about 1/8 of the movie, 112 x 32 pixels in 2 levels (dithered), kept in VRAM page 1 (32 slots of 112 x 32)
+; and copied to the tile.  Tags (entry number + 1, bit 15 = could not be made) are in TAGS; the main program clears them when a folder is read and when the list module is read again.
+TAGS    equ     9000h
+RB1     equ     9100h
+RB2     equ     9200h
+LUMT    equ     9300h                   ; V1.13.0: 16 colours (palette numbers of the list) for the 16 colours of the source
+STG     equ     9310h                   ; one finished row: 48 bytes (2 pixels of 4 bits each)
+
+; HL = entry number; u_ent = its record, u_tx / u_ty = the tile
+t_thumb:call    t_th0
+        jp      t_badge
+t_th0:  ld      (th_idx),hl
+        ld      a,(br_host)
+        cp      3
+        jp      z,t_drive               ; the drive list: kind and size of the drive
+        or      a
+        ret     nz
+        ld      hl,(u_ent)
+        ld      a,(hl)
+        cp      2
+        ret     nz
+        ld      hl,(u_ent)              ; the key is the real entry (record address), not the place on the screen: TAB keeps the pictures
+        ld      a,h
+        sub     BR_ENT/256
+        ld      h,a
+        srl     h
+        rr      l
+        srl     h
+        rr      l
+        srl     h
+        rr      l
+        srl     h
+        rr      l
+        ld      (th_idx),hl
+        ld      a,l
+        and     31
+        ld      (th_slot),a
+        add     a,a
+        ld      e,a
+        ld      d,0
+        ld      hl,TAGS
+        add     hl,de
+        ld      (th_tag),hl
+        ld      c,(hl)
+        inc     hl
+        ld      b,(hl)                  ; BC = stored tag
+        ld      hl,(th_idx)
+        inc     hl
+        ld      (th_want),hl
+        ld      a,b
+        and     7Fh
+        ld      d,a
+        ld      e,c
+        or      a
+        sbc     hl,de
+        jr      nz,th_new
+        bit     7,b
+        ret     nz                      ; made before and failed: the icon stays
+        jp      th_put
+th_new: call    s6_vwait                ; the tile commands must be finished before the CPU writes to the VRAM
+        call    th_gen
+        ld      hl,(th_want)
+        jr      nc,th_ok
+        set     7,h
+th_ok:  ex      de,hl
+        ld      hl,(th_tag)
+        ld      (hl),e
+        inc     hl
+        ld      (hl),d
+        bit     7,d
+        ret     nz
+; copy slot -> tile (HMMM)
+th_put: ld      a,(th_slot)
+        and     3
+        ld      b,a
+        ld      hl,0
+        ld      de,96
+        inc     b
+        jr      tp_m1
+tp_m:   add     hl,de
+tp_m1:  djnz    tp_m
+        ld      (th_cmd),hl             ; SX = column * 96
+        call    th_row26
+        ld      (th_cmd+2),a            ; SY = 256 + row * 26
+        ld      a,1
+        ld      (th_cmd+3),a
+        ld      hl,(u_tx)
+        ld      de,4
+        add     hl,de
+        ld      (th_cmd+4),hl           ; DX = tile x + 4
+        ld      a,(u_ty)
+        add     a,3
+        ld      (th_cmd+6),a            ; DY = tile y + 3
+        xor     a
+        ld      (th_cmd+7),a
+        ld      hl,96
+        ld      (th_cmd+8),hl
+        ld      hl,26
+        ld      (th_cmd+10),hl
+        xor     a
+        ld      (th_cmd+12),a
+        ld      (th_cmd+13),a
+        ld      a,0D0h                  ; HMMM
+        ld      (th_cmd+14),a
+        call    s6_vwait
+        di
+        ld      a,32
+        out     (99h),a
+        ld      a,91h                   ; R#17 = 32, auto increment
+        out     (99h),a
+        ld      hl,th_cmd
+        ld      b,15
+        ld      c,9Bh
+        otir
+        ei
+        ret
+; A = (slot / 4) * 26
+th_row26:
+        ld      a,(th_slot)
+        rrca
+        rrca
+        and     7
+        add     a,a
+        ld      c,a                     ; 2r
+        add     a,a
+        add     a,a
+        ld      b,a                     ; 8r
+        add     a,a                     ; 16r
+        add     a,b
+        add     a,c
+        ret
+; make the picture of th_idx in its slot.  carry = failed
+th_gen: ld      hl,(u_ent)
+        inc     hl
+        ld      b,13
+tg_d:   ld      a,(hl)
+        or      a
+        jp      z,tg_bad
+        inc     hl
+        cp      '.'
+        jr      z,tg_x
+        djnz    tg_d
+        jp      tg_bad
+tg_x:   ld      a,(hl)
+        and     0DFh
+        cp      'M'
+        jp      nz,tg_bad
+        inc     hl
+        ld      a,(hl)
+        and     0DFh
+        cp      'V'
+        jp      nz,tg_bad
+        inc     hl
+        ld      a,(hl)
+        cp      'a'
+        jr      c,tg_u
+        and     0DFh
+tg_u:   ld      b,a
+        ld      hl,th_ftab
+tg_f:   ld      a,(hl)
+        or      a
+        jp      z,tg_bad
+        cp      b
+        jr      z,tg_p
+        ld      de,6
+        add     hl,de
+        jr      tg_f
+tg_p:   ld      de,th_par
+        ld      bc,6
+        ldir
+        ld      de,(u_ent)
+        inc     de
+        ld      a,1
+        ld      c,43h                   ; _OPEN
+        call    BDOS
+        or      a
+        jp      nz,tg_bad
+        ld      a,b
+        ld      (th_h),a
+        ld      de,0                    ; the size: _SEEK to the end
+        ld      hl,0
+        ld      a,2
+        ld      c,4Ah
+        call    BDOS
+        srl     d                       ; DE:HL / 1024: (D E H) / 4
+        rr      e
+        rr      h
+        srl     d
+        rr      e
+        rr      h
+        ld      a,d
+        or      a
+        jr      z,tg_s1
+        ld      e,0FFh
+        ld      h,0FFh
+tg_s1:  ld      l,h
+        ld      h,e                     ; HL = size in KB
+        ld      de,16
+        or      a
+        sbc     hl,de
+        jr      nc,tg_s2
+        ld      hl,0
+tg_s2:  srl     h                       ; frame number = (size - header) / 8 / KB per frame
+        rr      l
+        srl     h
+        rr      l
+        srl     h
+        rr      l
+        ld      a,(th_par+3)
+        ld      e,a
+        ld      d,0
+        call    div16
+        ld      a,(th_par+3)
+        call    mulA
+        ld      de,16
+        add     hl,de                   ; HL = the frame's place in KB
+        ld      a,l                     ; base = HL * 1024 (4 bytes, lowest first)
+        add     a,a
+        add     a,a
+        ld      (th_base+1),a
+        xor     a
+        ld      (th_base),a
+        ld      a,h
+        add     a,a
+        add     a,a
+        ld      b,a
+        ld      a,l
+        rlca
+        rlca
+        and     3
+        or      b
+        ld      (th_base+2),a
+        ld      a,h
+        rlca
+        rlca
+        and     3
+        ld      (th_base+3),a
+        ld      a,(th_par+1)            ; V1.13.0: the 16 colours of the source -> the nearest colours of the list (LUMT)
+        cp      3
+        jr      nc,tg_rows              ; GRB / YJK: from the byte itself (brightness)
+        ld      hl,th_msxp
+        or      a
+        jr      z,tg_pl                 ; MV2: the 16 colours of MSX1
+        ld      hl,(th_par+4)           ; a palette (32 bytes) follows the picture
+        ld      de,RB1
+        ld      a,32
+        call    th_rd
+        ld      hl,RB1
+tg_pl:  ld      de,LUMT
+        ld      b,16
+tg_l:   push    bc
+        push    de
+        ld      a,(hl)
+        inc     hl
+        ld      c,a                     ; C = R<<4 | B
+        ld      a,(hl)
+        inc     hl
+        and     7
+        ld      (th_cg),a
+        ld      a,c
+        and     7
+        ld      (th_cb),a
+        ld      a,c
+        rrca
+        rrca
+        rrca
+        rrca
+        and     7
+        ld      (th_cr),a
+        push    hl
+        call    th_near
+        pop     hl
+        pop     de
+        ld      (de),a
+        inc     de
+        pop     bc
+        djnz    tg_l
+tg_rows:ld      a,0FFh
+        ld      (th_pt),a
+        xor     a
+        ld      (th_r),a
+tg_rl:  ld      a,(th_r)                ; source row = row * 7 + 3 (of 192)
+        ld      c,a
+        add     a,a
+        add     a,a
+        add     a,a
+        sub     c
+        add     a,3
+        ld      (th_sy),a
+        ld      c,a
+        ld      a,(th_par+1)
+        or      a
+        jr      nz,tg_r1
+        ld      a,c                     ; MV2: 256 bytes of patterns and of colours of the tile row (sy / 8)
+        rrca
+        rrca
+        rrca
+        and     1Fh
+        ld      hl,th_pt                ; V1.13.2: the same tile row as the row before: RB1 / RB2 still hold it (no _SEEK / _READ)
+        cp      (hl)
+        jr      z,tg_px
+        ld      (hl),a
+        ld      h,a
+        ld      l,0
+        push    hl
+        ld      de,RB1
+        xor     a
+        call    th_rd
+        pop     hl
+        ld      de,1800h
+        add     hl,de
+        ld      de,RB2
+        xor     a
+        call    th_rd
+        jr      tg_px
+tg_r1:  ld      h,c
+        ld      l,0
+        ld      a,(th_par+2)
+        or      a
+        jr      z,tg_r2
+        srl     h                       ; 128 bytes a row: sy * 128
+        rr      l
+tg_r2:  ld      de,RB1
+        ld      a,(th_par+2)
+        call    th_rd
+tg_px:  ld      hl,0
+        ld      (th_acc),hl
+        xor     a
+        ld      (th_x),a
+        ld      de,STG
+        ld      a,48
+        ld      (th_n),a
+        ld      a,(th_par+1)
+        cp      3
+        jp      c,tg_fast               ; V1.13.2: MV2 / MV5 / MV6 / MV7 (a palette picture): the quick loops
+tg_g:   push    de                      ; two pixels a byte
+        call    th_pix
+        rlca
+        rlca
+        rlca
+        rlca
+        and     0F0h
+        ld      (th_hi),a
+        call    th_pix
+        and     0Fh
+        ld      hl,th_hi
+        or      (hl)
+        pop     de
+        ld      (de),a
+        inc     de
+        ld      hl,th_n
+        dec     (hl)
+        jr      nz,tg_g
+tg_sd:  ld      a,(th_slot)             ; VRAM address of the row in the slot (page 1): y * 256 + column * 48
+        and     3
+        ld      b,a
+        add     a,a
+        add     a,b
+        add     a,a
+        add     a,a
+        add     a,a
+        add     a,a
+        ld      l,a
+        call    th_row26
+        ld      b,a
+        ld      a,(th_r)
+        add     a,b                     ; y in page 1 (0..207)
+        ld      h,a
+        rlca
+        rlca
+        and     3
+        or      4                       ; R#14 = A16 .. A14
+        di
+        out     (99h),a
+        ld      a,8Eh
+        out     (99h),a
+        ld      a,l
+        out     (99h),a
+        ld      a,h
+        and     3Fh
+        or      40h
+        out     (99h),a
+        ei
+        ld      hl,STG
+        ld      b,48
+        ld      c,98h
+        otir
+        ld      hl,th_r
+        inc     (hl)
+        ld      a,(hl)
+        cp      26
+        jp      c,tg_rl
+        di
+        xor     a
+        out     (99h),a
+        ld      a,8Eh                   ; R#14 = 0 again
+        out     (99h),a
+        ei
+        ld      a,(th_h)
+        ld      b,a
+        ld      c,45h                   ; _CLOSE
+        call    BDOS
+        or      a                       ; carry clear = made
+        ret
+tg_bad: scf
+        ret
+
+; V1.13.2: the quick row loops for the palette pictures (th_par+1 = 0 MV2, 1 MV5 / MV7, 2 MV6).  They make the 48 bytes (96 pixels) of one row at STG.
+; The column of the source (th_pix: acc += 683, column = the high byte) is kept in the second register set (HL' = acc, DE' = 683); IX = the byte to write; D = the high nibble.
+; The same pictures as the old loop (th_pix), only without the call and the format tests for every pixel.
+NX      macro                           ; A = the column of this pixel (the high byte BEFORE the add, as th_pix does)
+        exx
+        ld      a,h
+        add     hl,de
+        exx
+        endm
+PXMAP   macro                           ; A = the colour number of the source (0..15) -> the colour of the list
+        ld      l,a
+        ld      h,LUMT/256
+        ld      a,(hl)
+        endm
+PX5     macro                           ; MV5: 256 pixels, 4 bits, 128 bytes
+        local   lo
+        ld      c,a
+        srl     a
+        ld      l,a
+        ld      h,RB1/256
+        ld      a,(hl)
+        bit     0,c
+        jr      nz,lo
+        rrca
+        rrca
+        rrca
+        rrca
+lo:     and     15
+        PXMAP
+        endm
+PX7     macro                           ; MV7: 512 pixels, every second one, 256 bytes
+        ld      l,a
+        ld      h,RB1/256
+        ld      a,(hl)
+        rrca
+        rrca
+        rrca
+        rrca
+        and     15
+        PXMAP
+        endm
+PX6     macro                           ; MV6: 512 pixels, 2 bits, every second one
+        local   b2, d2
+        ld      c,a
+        srl     a
+        ld      l,a
+        ld      h,RB1/256
+        ld      a,(hl)
+        bit     0,c
+        jr      nz,b2
+        rrca
+        rrca
+        rrca
+        rrca
+        rrca
+        rrca
+        jr      d2
+b2:     rrca
+        rrca
+d2:     and     3
+        PXMAP
+        endm
+PX0     macro                           ; MV2: the pattern bit and the colour byte of the 8 pixel cell
+        local   fg, d0
+        ld      b,a                     ; B = column
+        and     0F8h
+        ld      c,a
+        ld      a,(th_sy)
+        and     7
+        add     a,c
+        ld      l,a                     ; (column / 8) * 8 + the line inside the cell
+        ld      h,RB1/256
+        ld      c,(hl)                  ; the pattern
+        ld      h,RB2/256
+        ld      e,(hl)                  ; the colours (high = 1 bits, low = 0 bits)
+        ld      a,b
+        and     7
+        ld      l,a
+        ld      h,th_msk/256
+        ld      a,(hl)
+        and     c
+        ld      a,e
+        jr      nz,fg
+        and     15
+        jr      d0
+fg:     rrca
+        rrca
+        rrca
+        rrca
+        and     15
+d0:     PXMAP
+        endm
+PAIR    macro   px                      ; two source pixels -> one byte
+        NX
+        px
+        rlca
+        rlca
+        rlca
+        rlca
+        and     0F0h
+        ld      d,a
+        NX
+        px
+        or      d
+        ld      (ix+0),a
+        inc     ix
+        ld      hl,th_n
+        dec     (hl)
+        endm
+tg_fast:exx
+        ld      hl,0
+        ld      de,683
+        exx
+        ld      ix,STG
+        ld      a,(th_par+1)
+        or      a
+        jp      z,tf_0
+        cp      1
+        jp      nz,tf_6
+        ld      a,(th_par+2)
+        or      a
+        jp      z,tf_7
+tf_5:   PAIR    PX5
+        jp      nz,tf_5
+        jp      tg_sd
+tf_7:   PAIR    PX7
+        jp      nz,tf_7
+        jp      tg_sd
+tf_6:   PAIR    PX6
+        jp      nz,tf_6
+        jp      tg_sd
+tf_0:   PAIR    PX0
+        jp      nz,tf_0
+        jp      tg_sd
+        defs    (256 - ($ mod 256)) mod 256
+th_msk: defb    80h,40h,20h,10h,08h,04h,02h,01h
+; the brightness (0..15) of the source pixel of output pixel th_x, then the dither: A = 0 / 1
+th_pix: ld      hl,(th_acc)
+        ld      a,h
+        ld      (th_sx),a
+        ld      de,683                  ; 256 / 96 * 256
+        add     hl,de
+        ld      (th_acc),hl
+        ld      a,(th_par+1)
+        or      a
+        jp      z,px_k0
+        cp      1
+        jp      z,px_k1
+        cp      2
+        jp      z,px_k2
+        cp      3
+        jp      z,px_k3
+        ld      a,(th_sx)               ; YJK: the high 4 bits of the byte are Y
+        ld      l,a
+        ld      h,RB1/256
+        ld      a,(hl)
+        rrca
+        rrca
+        rrca
+        rrca
+        and     15
+        jp      px_d
+px_k3:  ld      a,(th_sx)               ; GGGRRRBB
+        ld      l,a
+        ld      h,RB1/256
+        ld      c,(hl)
+        ld      a,c
+        rlca
+        rlca
+        rlca
+        and     7
+        ld      b,a
+        add     a,a
+        add     a,a
+        add     a,b
+        ld      b,a
+        ld      a,c
+        rrca
+        rrca
+        and     7
+        ld      d,a
+        add     a,a
+        add     a,d
+        add     a,b
+        ld      b,a
+        ld      a,c
+        and     3
+        add     a,a
+        add     a,b
+        srl     a
+        srl     a
+        cp      16
+        jp      c,px_d
+        ld      a,15
+        jr      px_d
+px_k1:  ld      a,(th_par+2)            ; 4 bits a pixel: MV5 (256 wide, 128 bytes) or MV7 (512 wide: every second pixel, 256 bytes)
+        or      a
+        ld      a,(th_sx)
+        jr      z,px_17
+        ld      c,a
+        srl     a
+        ld      l,a
+        ld      h,RB1/256
+        ld      a,(hl)
+        bit     0,c
+        jr      nz,px_lo
+        rrca
+        rrca
+        rrca
+        rrca
+px_lo:  and     15
+        jr      px_lt
+px_17:  ld      l,a
+        ld      h,RB1/256
+        ld      a,(hl)
+        rrca
+        rrca
+        rrca
+        rrca
+        and     15
+        jr      px_lt
+px_k2:  ld      c,a                     ; MV6: 2 bits a pixel, 512 wide, every second pixel
+        ld      a,(th_sx)
+        ld      c,a
+        srl     a
+        ld      l,a
+        ld      h,RB1/256
+        ld      a,(hl)
+        bit     0,c
+        jr      nz,px_2b
+        rrca
+        rrca
+        rrca
+        rrca
+        rrca
+        rrca
+        jr      px_2c
+px_2b:  rrca
+        rrca
+px_2c:  and     3
+        jr      px_lt
+px_k0:  ld      a,(th_sy)               ; MV2: pattern bit, colour byte of the 8-pixel cell
+        and     7
+        ld      c,a
+        ld      a,(th_sx)
+        ld      b,a
+        srl     a
+        srl     a
+        srl     a
+        add     a,a
+        add     a,a
+        add     a,a
+        add     a,c
+        ld      l,a
+        ld      h,RB1/256
+        ld      c,(hl)
+        ld      h,RB2/256
+        ld      d,(hl)
+        ld      a,b
+        and     7
+        ld      b,a
+        inc     b
+        ld      a,c
+px_s:   rlca
+        djnz    px_s
+        ld      a,d
+        jr      c,px_fg
+        and     15
+        jr      px_lt
+px_fg:  rrca
+        rrca
+        rrca
+        rrca
+        and     15
+px_lt:  ld      l,a
+        ld      h,0
+        ld      de,LUMT
+        add     hl,de
+        ld      a,(hl)
+        ret
+px_d:   ld      b,a                     ; a brightness 0..15: 6 levels of the blue-white ramp, ordered dither
+        add     a,a
+        add     a,a
+        add     a,b
+        ld      c,a                     ; 5 * brightness
+        ld      a,(th_r)
+        and     3
+        add     a,a
+        add     a,a
+        ld      b,a
+        ld      a,(th_x)
+        and     3
+        add     a,b
+        ld      e,a
+        ld      d,0
+        ld      hl,th_bay
+        add     hl,de
+        ld      a,(hl)
+        ld      hl,th_x
+        inc     (hl)
+        add     a,c
+        ld      e,a
+        ld      d,0
+        ld      hl,th_rmp
+        add     hl,de
+        ld      a,(hl)
+        ret
+
+; the nearest colour of the list palette (th_ui) to th_cr th_cg th_cb (3 bits each): A = its number
+th_near:ld      hl,th_ui
+        ld      b,16
+        ld      de,0FF00h               ; D = the best distance so far, E = its number
+tn_l:   ld      a,(th_cr)
+        sub     (hl)
+        call    tn_abs
+        ld      c,a
+        inc     hl
+        ld      a,(th_cg)
+        sub     (hl)
+        call    tn_abs
+        add     a,a                     ; green counts double
+        add     a,c
+        ld      c,a
+        inc     hl
+        ld      a,(th_cb)
+        sub     (hl)
+        call    tn_abs
+        add     a,c
+        inc     hl
+        cp      d
+        jr      nc,tn_n
+        ld      d,a
+        ld      a,16
+        sub     b
+        ld      e,a
+tn_n:   djnz    tn_l
+        ld      a,e
+        ret
+tn_abs: ret     nc
+        neg
+        ret
+; HL = offset inside the frame, DE = where to, A = bytes (0 = 256)
+th_rd:  ld      (th_dst),de
+        ld      (th_cnt),a
+        ld      de,(th_base)
+        add     hl,de
+        ld      de,(th_base+2)
+        jr      nc,tr_n
+        inc     de
+tr_n:   ld      a,(th_h)
+        ld      b,a
+        xor     a
+        ld      c,4Ah                   ; _SEEK
+        call    BDOS
+        ld      a,(th_cnt)
+        ld      l,a
+        ld      h,0
+        or      a
+        jr      nz,tr_c
+        inc     h
+tr_c:   ld      a,(th_h)
+        ld      b,a
+        ld      de,(th_dst)
+        ld      c,48h                   ; _READ
+        call    BDOS
+        ret
+
+th_ftab:defb    '2',0,0,16
+        defw    0
+        defb    '5',1,128,29
+        defw    6000h
+        defb    '6',2,128,29
+        defw    6000h
+        defb    '7',1,0,53
+        defw    0C000h
+        defb    '8',3,0,53
+        defw    0
+        defb    'A',4,0,53
+        defw    0
+        defb    'B',4,0,53
+        defw    0
+        defb    'C',4,0,53
+        defw    0
+        defb    0
+; the format of the entry (MV2, MP4 ...) in a small black chip at the top left of its picture
+t_badge:ld      a,(br_host)
+        or      a
+        ret     nz
+        ld      hl,(u_ent)
+        ld      a,(hl)
+        cp      2
+        ret     nz
+        inc     hl
+        ld      b,13
+tb_d:   ld      a,(hl)
+        or      a
+        ret     z
+        inc     hl
+        cp      '.'
+        jr      z,tb_x
+        djnz    tb_d
+        ret
+tb_x:   ld      de,BR_STR
+        ld      b,3
+tb_c:   ld      a,(hl)
+        or      a
+        jr      z,tb_e
+        cp      'a'
+        jr      c,tb_s
+        and     0DFh
+tb_s:   ld      (de),a
+        inc     hl
+        inc     de
+        djnz    tb_c
+tb_e:   xor     a
+        ld      (de),a
+        ld      a,(u_ty)
+        add     a,3
+        ld      (s6_ty),a
+        ld      hl,(u_tx)
+        ld      de,5
+        add     hl,de
+        ld      (s6_tx),hl
+        ld      a,C_YELL
+        ld      (s6_fg),a
+        xor     a
+        ld      (s6_bg),a
+        ld      (s6_al),a
+        ld      hl,500
+        ld      (s6_lim),hl
+        ld      hl,BR_STR
+        jp      s6_u8
+th_msxp:defb    00h,00h, 00h,00h, 11h,06h, 33h,07h, 17h,01h, 27h,03h, 51h,01h, 27h,06h   ; MSX1 colours as (R<<4|B, G)
+        defb    71h,01h, 73h,03h, 61h,06h, 64h,06h, 11h,04h, 65h,02h, 55h,05h, 77h,07h
+th_bay: defb    0,8,2,10, 12,4,14,6, 3,11,1,9, 15,7,13,5
+; the blue-white ramp (palette numbers): level = (5 * brightness + dither) / 15
+th_rmp: defs    15,0
+        defs    15,4
+        defs    15,6
+        defs    15,5
+        defs    15,15
+        defs    16,1
+th_ui:
+        include "thpal.inc"
+th_cr:  defb    0
+th_cg:  defb    0
+th_cb:  defb    0
+th_hi:  defb    0
+th_idx: defw    0
+th_want:defw    0
+th_tag: defw    0
+th_slot:defb    0
+th_h:   defb    0
+th_par: defs    6
+th_base:defs    4
+th_dst: defw    0
+th_cnt: defb    0
+th_r:   defb    0
+th_sy:  defb    0
+th_sx:  defb    0
+th_acc: defw    0
+th_x:   defb    0
+th_pt:  defb    0                       ; V1.13.2: the tile row of the MV2 pattern / colours read last
+th_n:   defb    0
+th_cx:  defb    0
+th_cmd: defs    15
+        defs    4000h+0FFEh-$
+        defw    BSTAMP
