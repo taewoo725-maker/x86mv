@@ -120,7 +120,7 @@
 ## 11. 작업 일지 (최신이 위)
 
 ### 2026-12-21
-- (회사) **V1.13.1 점검용 시험판**: `V1.13.1\X86MV.ASM`(V1.12.0 사본에서 `CLEAD` 8→16 한 줄만 변경)과 `V1.13.1\실행파일\점검용\`(COM+OVL, OVL 해시 FDBFECCA…). 빌드는 `V1.13.0\도구\빌드와시험.ps1 -Both -Upto 1013001`(회사 PC는 `python` 이 스토어 바로가기라 `function python { py @args }` 를 먼저 실행해야 함). 시험 통과(drv/nosnd/ovl1 all passed, SAME_PART_FULL), V1.13.0 과 바이트 비교: CLEAD 2곳 + 빌드 도장만 다름. **사용자용은 만들지 않음.** 에뮬레이터 usb1221e 에서 LASTXMAS.mv2 재생 후 "0 sound samples"/hd stall 비교 필요(마스터님). J:/F: 설치는 아직 안 함.
+- (회사) **V1.13.1 점검용 시험판**: `V1.13.1\X86MV.ASM`(V1.12.0 사본에서 `CLEAD` 8→16 한 줄만 변경)과 `V1.13.1\실행파일\점검용\`(COM+OVL, OVL 해시 FDBFECCA…). 빌드는 `V1.13.0\도구\빌드와시험.ps1 -Both -Upto 1013001`(회사 PC는 `python` 이 스토어 바로가기라 `function python { py @args }` 를 먼저 실행해야 함). 시험 통과(drv/nosnd/ovl1 all passed, SAME_PART_FULL), V1.13.0 과 바이트 비교: CLEAD 2곳 + 빌드 도장만 다름. **사용자용은 만들지 않음.** 에뮬레이터 usb1221e 에서 LASTXMAS.mv2 재생 후 "0 sound samples"/hd stall 비교 필요(마스터님). **F:(=집의 J:) 6곳에 점검용 설치 완료**(해시 일치). 마스터님 1차 확인: "잘 되는 것 같다"(usb1221e + CLEAD 16). 로그 비교(0 sound samples/hd stall)는 아직 안 함. 사용자용은 확정 후.
 - (회사) usb1221b 로그 분석: hd stall 이 재생 시간의 약 28%, 플레이어 DI 구간 문제 없음 확인, 에뮬레이터 세션에 요청 전송. 상세는 8절. 이 문서는 H:에만 갱신함(집에서 D:\에뮬만들기와 동기화 필요).
 - 마스터님 요청으로 SCREEN 7 설계 → 목업 mock7/7b/7c/7d(한 줄 4개, 왼쪽 목록 폭 76, 더 세련된 디자인) → "이 디자인으로" 확정 → V1.13.0 구현 완료(상세는 `V1.13.0\X86MV_인계_V1.13.0_SCREEN7.md`).
 - 점검용 V1.13.0 을 J: 6곳에 설치. 마스터님이 돌려 보니 배경 살구색 → R#8=2Ah 로 수정, 점검용 재설치(해시 CD808646…). H:/D: 동기화.
