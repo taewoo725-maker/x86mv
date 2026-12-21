@@ -27,17 +27,18 @@ if (-not (Test-Path "$work\mv")) {
     python "$root\V1.13.0\시험\genmv.py" "$work\mv"
 }
 Copy-Item "$work\mv" "$b\mv" -Recurse -Force
-Copy-Item "$root\V1.13.0\시험\drv.c", "$root\V1.13.0\시험\render.c", "$root\V1.12.0\시험\nosnd.c", "$root\V1.12.0\시험\ovl1.c" $b -Force
+Copy-Item "$root\V1.13.0\시험\drv.c", "$root\V1.13.0\시험\render.c", "$root\V1.12.0\시험\nosnd.c", "$root\V1.12.0\시험\ovl1.c", "$root\V1.13.11\시험\tcart.c" $b -Force
 Copy-Item "$here\z80.c", "$here\z80.h" $b -Force
 $wb = ($b -replace '\\', '/')
 $wb = '/mnt/' + $wb.Substring(0, 1).ToLower() + $wb.Substring(2)
 $lines = @(
     '#!/bin/bash',
     "cd '$wb'",
-    'for t in drv nosnd ovl1 render; do gcc -O2 -w -I. -o $t $t.c z80.c || echo COMPILE FAIL $t; done',
+    'for t in drv nosnd ovl1 render tcart; do gcc -O2 -w -I. -o $t $t.c z80.c || echo COMPILE FAIL $t; done',
     'echo == drv; ./drv X86MV.OVL 0 2>&1 | grep -E "실패|all passed|runaway"',
     'echo == nosnd; ./nosnd 2>&1 | tail -1',
     'echo == ovl1; ./ovl1 2>&1 | tail -1',
+    'echo == tcart; ./tcart X86MV.OVL 2>&1 | grep -E "실패|all passed|runaway|사이클"',
     'echo "dg_ 개수 (사용자용은 0 이어야 함): $(grep -c dg_ x86mv.sym)"',
     './render X86MV.OVL shot.ppm 0 0 3 2>/dev/null | tail -1',
     './render X86MV.OVL drv.ppm 0 3 2>/dev/null | tail -1',
