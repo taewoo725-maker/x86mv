@@ -567,12 +567,60 @@ pa_e:   xor     a
 ; the 9 tiles (3 x 3)
 s6_rows:call    s6_align
         xor     a
-sr_l:   push    af
+        ld      (th_late),a
+        ld      (th_chk),a              ; V1.13.6: the selected tile first, and its picture is always made
+        ld      hl,(br_sel)
+        ld      de,(br_top)
+        or      a
+        sbc     hl,de
+        ld      a,0FFh
+        ld      (sr_s),a
+        ld      a,h
+        or      a
+        jr      nz,sr_g
+        ld      a,l
+        cp      CELLS
+        jr      nc,sr_g
+        ld      (sr_s),a
+        call    s6_row
+sr_g:   ld      a,(th_en)               ; the other tiles: a key press skips their pictures (th_late: made later)
+        ld      (th_chk),a
+        xor     a
+sr_l:   ld      hl,sr_s
+        cp      (hl)
+        jr      z,sr_k
+        push    af
         call    s6_row
         pop     af
-        inc     a
+sr_k:   inc     a
         cp      CELLS
         jr      c,sr_l
+        xor     a
+        ld      (th_chk),a
+        ret
+th_en:  defb    0
+th_chk: defb    0
+th_late:defb    0
+sr_s:   defb    0
+; NZ = a key of the browser is down (rows 7 and 8)
+s6_kdn: di
+        in      a,(0AAh)
+        and     0F0h
+        or      8
+        out     (0AAh),a
+        in      a,(0A9h)
+        cpl
+        and     0F1h
+        ld      b,a
+        in      a,(0AAh)
+        and     0F0h
+        or      7
+        out     (0AAh),a
+        in      a,(0A9h)
+        cpl
+        and     0ACh
+        or      b
+        ei
         ret
 
 ; A = tile 0..15: draws the entry br_top + A (or an empty tile).  V1.13.0 tile = plate x 80 + 106 * column, y 17 + 41 * row, 104 x 40: the picture frame (x+3, y+2, 98 x 28) with the picture 96 x 26 inside, the name under it
@@ -699,7 +747,15 @@ sw_ns:  ld      (u_fg),a
 sw_nm:  ld      a,(t_ok)                ; the picture is made by the thumbnail module (X86MVT, 4000h) ...
         or      a
         jr      z,sw_n2
-        ld      hl,(u_idx)
+        ld      a,(th_chk)
+        or      a
+        jr      z,sw_th
+        call    s6_kdn                  ; V1.13.6: a key is down: no picture now, s6_upd makes them when the key is up
+        jr      z,sw_th
+        ld      a,1
+        ld      (th_late),a
+        jr      sw_n2
+sw_th:  ld      hl,(u_idx)
         call    T_THUMB
 sw_n2:  ld      a,(u_ty)                ; ... and the name goes ON the picture, bottom left (rows 19..28 of the tile), white on a dark chip
         add     a,18
@@ -1053,10 +1109,21 @@ s6_upd: call    s6_align
         call    su_row
         ld      hl,(br_sel)
         call    su_row
-        jp      s6_info
-su_all: call    s6_rows
+        call    s6_info
+        jr      su_late
+su_all: ld      a,1
+        ld      (th_en),a
+        call    s6_rows
+        xor     a
+        ld      (th_en),a
         call    s6_bar
-        jp      s6_info
+        call    s6_info
+su_late:ld      a,(th_late)             ; pictures were skipped for a key press: now, when the key is up, make them
+        or      a
+        ret     z
+        call    s6_kdn
+        ret     nz
+        jp      s6_rows
 
 ; HL = entry index -> redraw its row when it is on screen
 su_row: ld      de,(br_top)
