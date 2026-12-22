@@ -1178,6 +1178,14 @@ se_ch:  ld      a,(set_sel)
         jr      nz,se_c1
         call    sc_cyc
         jr      se_rd
+; V1.13.19: A = caps2 of EXTCAP (from vc_x): bit 3 = the cartridge can SUPERIMPOSE -> vmask bit 5.  FFh = an empty read (old emulator): hidden
+vx_si:  cp      0FFh
+        ret     z
+        and     8
+        ret     z
+        ld      hl,vmask
+        set     5,(hl)
+        ret
 sc_cyc: ld      a,(vsc)                 ; MP4 SCREEN: only the SCREENs this machine can use (vmask), next / previous one (B = +1 / -1)
 sc_n:   add     a,b
         cp      0FFh
@@ -1190,7 +1198,7 @@ sc_b:   ld      c,a
         cp      3
         jr      c,sc_m
         cp      5
-        jr      z,sc_u                  ; V1.13.19: 5 = SUPERIMPOSE, usable on every machine
+        jr      z,sc_m                  ; V1.13.19: 5 = SUPERIMPOSE: vmask bit 5 (set by vk_x when EXTCAP caps2 bit 3 is on)
         ld      a,(VC_CAPS)             ; V1.11.18 (V1.11.36: 3 / 4): 3 = V9990 fast (13), 4 = V9990 sharp (14): only with a Gfx9000 (IDENT bit 6)
         and     40h
         ld      a,c
@@ -1404,7 +1412,7 @@ sf_l:   ld      a,b
         cp      3
         jr      c,sf_m
         cp      5
-        jr      z,sf_u                  ; V1.13.19: SUPERIMPOSE
+        jr      z,sf_m                  ; V1.13.19: SUPERIMPOSE (vmask bit 5)
         ld      a,(VC_CAPS)
         and     40h
         jr      z,sf_n
@@ -1602,10 +1610,7 @@ rec_up: defb    0,'.','.',0,0,0,0,0,0,0,0,0,0,0,0,0
 s_star: defb    "*.*",0
 s_dotdot:defb   "..",0
 s_root: defb    5Ch,0                   ; "\"
-; (V1.13.19: the unused s_title text is gone: 7 bytes were missing in the diag build; the version is in the folder name)
-s_items:defb    " ITEMS",0
-s_sort: defb    "SORT NAME",0
-s_none: defb    "NO MV FILES",0
+; (V1.13.19: the unused s_title, s_items, s_sort, s_none texts are gone: 7 bytes were missing in the diag build; the version is in the folder name)
 s_k_ret:defb    "RET",0
 s_k_esc:defb    "ESC",0
 s_k_play:defb   ":PLAY",0

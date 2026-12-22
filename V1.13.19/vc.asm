@@ -123,6 +123,13 @@ vc_p16: ld      a,l
         ld      a,h
         jp      vx_par
 
+; V1.13.19: EXTCAP (02h) answers 'E','X',01h,caps,112,32,caps2 (7 bytes); the 7th goes to vx_si in the main program (bit 3 = SUPERIMPOSE)
+vc_x:   ld      a,2
+        out     (VC_C),a
+        ld      b,7
+vcx_l:  in      a,(VC_D)
+        djnz    vcx_l
+        jp      vx_si
 ; ---- detect: CY = none.  An empty bus reads FFh ----
 vc_detect:
         ld      hl,DPS+180h             ; forget every drive's last place, clear the variables

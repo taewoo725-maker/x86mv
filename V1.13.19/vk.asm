@@ -828,8 +828,7 @@ vm_58:  ld      a,7
 vm_set: ld      (vmask),a
         ld      a,e
         ld      (vsc),a
-        ret
-; A = 1 when the VRAM is 128KB: a byte written to the VRAM address 10000h shows up at 0000h on a 64KB machine (A16 is ignored)
+        jp      vc_x                    ; V1.13.19: vc.asm: EXTCAP caps2 bit 3 -> vmask bit 5 (SUPERIMPOSE)
 vk_v128:di
         xor     a
         out     (VDP_C),a
