@@ -1186,6 +1186,21 @@ vx_si:  cp      0FFh
         ld      hl,vmask
         set     5,(hl)
         ret
+; V1.13.19: for vk.asm vk_dos (long names of a DOS drive): BMBUF = "X:\" (the current drive) and from BMBUF+3 the current folder (_GETCD)
+vx_pf:  ld      c,19h                   ; _CURDRV
+        call    5
+        add     a,'A'
+        ld      hl,7DE4h                ; BMBUF
+        ld      (hl),a
+        inc     hl
+        ld      (hl),':'
+        inc     hl
+        ld      (hl),5Ch
+        inc     hl
+        ex      de,hl
+        ld      c,59h                   ; _GETCD of the current drive
+        ld      b,0
+        jp      5
 sc_cyc: ld      a,(vsc)                 ; MP4 SCREEN: only the SCREENs this machine can use (vmask), next / previous one (B = +1 / -1)
 sc_n:   add     a,b
         cp      0FFh
@@ -1616,8 +1631,6 @@ s_k_esc:defb    "ESC",0
 s_k_play:defb   ":PLAY",0
 s_k_quit:defb   ":QUIT",0
 s_k_bs: defb    "BS:UP",0
-s_k_set:defb    "S:SET",0
-s_k_drv:defb    "D:DRIVE",0
 s_k_chg:defb    ":CHANGE",0
 s_k_back:defb   ":BACK",0
 s_setting:defb  "SETTING",0

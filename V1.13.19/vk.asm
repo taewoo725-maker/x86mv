@@ -458,10 +458,7 @@ vk_dos: ld      a,(bl_ty)
 vkd_c:  cp      1
         jp      nz,vk_no
         push    hl
-        ld      c,59h                   ; _GETCD: the current folder of the current drive
-        ld      b,0
-        ld      de,BMBUF
-        call    5
+        call    vx_pf                   ; V1.13.19: BMBUF = the drive X:\ + the current folder (main program)
         ld      hl,BMBUF                ; the path must fit into the 79 characters of LFN_PATH: "\" + folder (at most 61) + "\" + 8.3 name
         ld      b,0
 vkd_l:  ld      a,(hl)
@@ -471,22 +468,20 @@ vkd_l:  ld      a,(hl)
         inc     b
         jr      vkd_l
 vkd_k:  ld      a,b
-        cp      62
+        cp      65                      ; (3 more: X:\)
         jr      nc,vkd_x
         ld      a,7
         call    vl_cmd                  ; LFN_PATH
-        ld      a,5Ch
-        call    vl_wr
-        ld      hl,BMBUF
-        ld      a,(hl)
-        or      a
-        jr      z,vkd_n
+        ld      hl,BMBUF                ; V1.13.19: X:\ + the folder, then a backslash after a folder name
 vkd_p:  ld      a,(hl)
         call    vl_wr
         inc     hl
         ld      a,(hl)
         or      a
         jr      nz,vkd_p
+        ld      a,(BMBUF+3)
+        or      a
+        jr      z,vkd_n
         ld      a,5Ch
         call    vl_wr
 vkd_n:  pop     hl

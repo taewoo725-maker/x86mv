@@ -28,7 +28,7 @@ open(os.path.join(here, 'vc.bin'), 'wb').write(bytes(BMLEN))
 open(os.path.join(here, 'vk.bin'), 'wb').write(bytes(VKLEN))
 run('pasmo', '--bin', 'X86MV.ASM', 'X86MV.COM', 'x86mv.sym')
 want = ('fitm dp_hook ui_ok br_ins br_cnt br_sel br_top br_entaddr br_host br_prev br_note err br_poll slot18 br_dm fillk gtext gtextf br_send br_depth bl_y bl_ty gt_x m_open br_on show_fps vmask br_scan br_findprev br_again br_filt BR_ENT BR_TMP playfile play_reset fname e_open '
-        'sl0 vdplv br_loop br_fit DEFER_ON DD_PRE DD_NODISK br_part br_fmt br_tot dg_mk mloop gotidx vmode vsc vcpres nframes cur ui_draw ov_ok ov_on ov_sg vol_lv paused pal JIFFY vdp_init mn_big mn_dec vx_si').split()
+        'sl0 vdplv br_loop br_fit DEFER_ON DD_PRE DD_NODISK br_part br_fmt br_tot dg_mk mloop gotidx vmode vsc vcpres nframes cur ui_draw ov_ok ov_on ov_sg vol_lv paused pal JIFFY vdp_init mn_big mn_dec vx_si vx_pf').split()
 out = ''
 for line in open(os.path.join(here, 'x86mv.sym')):
     p = line.split()
