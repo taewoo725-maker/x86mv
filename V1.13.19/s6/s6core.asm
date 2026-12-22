@@ -27,6 +27,8 @@ C_YELL  equ     3
 C_PANEL equ     4                       ; V1.13.0: 16 colours (s6pal.inc)
 C_GREY  equ     5
 C_MID   equ     6
+C_TOP   equ     14                      ; V1.13.19: the title bar (indigo); the palette entries 14 and 13 are set in s6pal.inc
+C_SIDE  equ     13                      ; the left panel (dark green, the colour of the TAB key)
 BARH    equ     177                     ; V1.13.4: the scroll bar is 177 pixels high from y = 16 (5 tile rows)
 CELLS   equ     20                      ; V1.13.4: the 4 x 5 tiles of the right side (the name is on the picture, a tile is 36 pixels high)
 DY13    equ     0                       ; (V1.13.3 had 6: the content area lower; V1.13.4 fills the area with 5 tile rows)
@@ -41,7 +43,7 @@ T_DD    equ     4009h                   ; V1.13.6: the dropdown (dd_* variables 
 OFS_T   equ     4000h                   ; its place in X86MV.OVL
 OFS_L   equ     5400h                   ; V1.13.17: the list view module (X86MVL, 1536 bytes) is read to L_BASE
 L_BASE  equ     9900h
-L_LEN   equ     0600h
+L_LEN   equ     0800h
 L_ROWS  equ     L_BASE
 L_BAR   equ     L_BASE+3
 L_UPD   equ     L_BASE+6
@@ -421,7 +423,7 @@ sd_c:   ld      a,h
         ld      hl,u_i
         cp      (hl)
         ld      a,C_GREY
-        ld      b,C_WHITE
+        ld      b,C_SIDE
         jr      nz,sd_a
         ld      a,C_WHITE
         ld      b,C_BLUE
@@ -516,7 +518,7 @@ s_md:   defb    "ALL",0,0,0,0,0,0
         defb    "MVB",0,0,0,0,0,0
         defb    "MVC",0,0,0,0,0,0
         defb    "MP4",0,0,0,0,0,0
-s_dc:   defb    1,9,8,11,7,3,10,13,12,15
+s_dc:   defb    1,9,8,11,7,3,10,12,12,15
 s_gae:  defb    0EAh,0B0h,9Ch           ; "개"
 
 IF S6SET
@@ -1029,11 +1031,12 @@ si_a:   ld      hl,(br_note)
 si_b:   call    s6_ibar2
 si_c:   call    s6_rect                 ; the title bar right end: "SCREEN n" (module X86MVT) and "sel/count"
         defw    400,0,112,13
-        defb    0
+        defb    C_TOP
         ld      a,C_BLACK
         ld      (s6_fg),a
         xor     a
         ld      (s6_al),a
+        ld      a,C_TOP
         ld      (s6_bg),a
         ld      a,200
         ld      (s6_ty),a
@@ -1067,7 +1070,7 @@ sn_e:   xor     a
         ld      (s6_bg),a
         ld      hl,BR_STR
         call    s6_u8
-        xor     a                       ; the title bar text after it is on the page colour
+        ld      a,C_TOP                 ; the title bar text after it is on the title bar colour
         ld      (s6_bg),a
         jr      sf_cn
 sf_nm:  ld      hl,(br_cnt)
@@ -1089,7 +1092,7 @@ sf_nm:  ld      hl,(br_cnt)
         ld      hl,466
         ld      (u_rx),hl
         call    T_INFO
-        xor     a                       ; V1.13.9: the title bar text after the bar text is on the page colour
+        ld      a,C_TOP                 ; V1.13.9: the title bar text after the bar text is on the title bar colour
         ld      (s6_bg),a
 sf_cn:  ld      hl,(br_cnt)
         ld      a,h

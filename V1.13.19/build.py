@@ -95,7 +95,7 @@ print('X86MVUI.OVL', os.path.getsize(os.path.join(here, 'X86MVUI.OVL')), 'bytes'
 out = ''
 for line in open(os.path.join(here, 's6', 's6ui.sym')):
     p = line.split()
-    if len(p) == 3 and p[1] == 'EQU' and p[0] in ('s6_setrow', 's6_u8', 'div16', 'mulA', 's6_fill', 's6_rect', 's6_vwait', 'lb_draw', 's6_nm', 's6_info', 's6_path', 's6_l', 's_scn', 's6_lv'):
+    if len(p) == 3 and p[1] == 'EQU' and p[0] in ('s6_setrow', 's6_u8', 'div16', 'mulA', 's6_fill', 's6_rect', 's6_vwait', 'lb_draw', 's6_nm', 's6_info', 's6_path', 's6_l', 's_scn', 's6_lv', 's_dc'):
         out += '%s equ 0%s\n' % (p[0], p[2])
 open(os.path.join(here, 's6', 's6uisyms.inc'), 'w').write(out)
 # V1.11.25: the settings page and its popups are a second module of the same source (s6core.asm with S6SET = 1): 5000h holds one of them at a time
@@ -117,7 +117,7 @@ assert os.path.getsize(os.path.join(here, 'X86MVC.OVL')) == 0x400, 's6c.asm must
 print('X86MVC.OVL', os.path.getsize(os.path.join(here, 'X86MVC.OVL')), 'bytes')
 # V1.13.17: the list view module (s6/s6l.asm at 9900h, 1536 bytes) uses routines of the list module and the thumbnail module
 subprocess.check_call(['pasmo', '--bin', 's6l.asm', os.path.join('..', 'X86MVL.OVL'), 's6l.sym'], cwd=os.path.join(here, 's6'))
-assert os.path.getsize(os.path.join(here, 'X86MVL.OVL')) == 0x600, 's6l.asm must be exactly 1536 bytes (outgrew?)'
+assert os.path.getsize(os.path.join(here, 'X86MVL.OVL')) == 0x800, 's6l.asm must be exactly 2048 bytes (outgrew?)'
 print('X86MVL.OVL', os.path.getsize(os.path.join(here, 'X86MVL.OVL')), 'bytes')
 # the main program again, now carrying the stamp (the stamp is a constant: no address moves)
 run('pasmo', '--bin', 'X86MV.ASM', 'X86MV.COM', 'x86mv.sym')
