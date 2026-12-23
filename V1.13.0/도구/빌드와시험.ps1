@@ -27,7 +27,7 @@ if (-not (Test-Path "$work\mv")) {
     python "$root\V1.13.0\시험\genmv.py" "$work\mv"
 }
 Copy-Item "$work\mv" "$b\mv" -Recurse -Force
-Copy-Item "$root\V1.13.17\시험\drv.c", "$root\V1.13.0\시험\render.c", "$root\V1.12.0\시험\nosnd.c", "$root\V1.12.0\시험\ovl1.c", "$root\V1.13.11\시험\tcart.c" $b -Force
+Copy-Item "$root\V1.13.27\시험\drv.c", "$root\V1.13.0\시험\render.c", "$root\V1.12.0\시험\nosnd.c", "$root\V1.12.0\시험\ovl1.c", "$root\V1.13.28\시험\tcart.c" $b -Force
 Copy-Item "$here\z80.c", "$here\z80.h" $b -Force
 $wb = ($b -replace '\\', '/')
 $wb = '/mnt/' + $wb.Substring(0, 1).ToLower() + $wb.Substring(2)
