@@ -5,7 +5,7 @@ MSX2 이상(turbo R 포함)의 MSX-DOS2 / Nextor에서 돌아가는 **동영상 
 [X86MSX](https://github.com/taewoo725-maker/x86msx)의 X86 멀티미디어 카트리지가 있으면 MP4 / AVI / MOV / M4V / MKV도 바꾸지 않고 재생을 맡깁니다.
 
 - 만든이: KimTaeWoo / 도와준이: Lee.J.H
-- 버전: V1.13.30
+- 버전: V1.13.31
 - 라이선스: GPL v3 (`LICENSE`)
 
 ## 내려받기와 실행
@@ -48,7 +48,7 @@ MSX2 이상(turbo R 포함)의 MSX-DOS2 / Nextor에서 돌아가는 **동영상 
 필요한 것: [pasmo](https://pasmo.speccy.org/), Python 3과 Pillow, 시험용 WSL의 gcc. PowerShell에서 실행합니다.
 
     cd V1.13.0\도구
-    .\빌드와시험.ps1 -Upto 1013030
+    .\빌드와시험.ps1 -Upto 1013031
 
-`-Upto` 값은 판 번호입니다 (V1.13.30 → 1013030). 폴더들을 합쳐 `%LOCALAPPDATA%\Temp\x86mv_work\b`에서 빌드하고 시험합니다.
+`-Upto` 값은 판 번호입니다 (V1.13.31 → 1013031). 폴더들을 합쳐 `%LOCALAPPDATA%\Temp\x86mv_work\b`에서 빌드하고 시험합니다.
 `-Both`를 더하면 `out\` 아래에 사용자용과 점검용 두 벌을 만듭니다. pasmo가 PATH에 있어야 합니다.
