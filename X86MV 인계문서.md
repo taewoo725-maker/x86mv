@@ -14,6 +14,9 @@
 
 4. `D:\에뮬만들기\msx\NEWmsx\X86MSX_USB\Storage Device` 의 여섯 폴더(`VMFolder\nextordos_2026`, `VMFolder\nextor3dos`, `VMFolder\NEXTOR2\Mypro`, `VMFolder\NEXTOR3\Mypro`, `X86용프로그램\X86MV`, `X86용프로그램`)의 `X86MV.COM`·`X86MV.OVL` 을 H: 의 같은 자리 것으로 덮어쓴다(사용자용 V1.13.31, COM 18134003 / OVL 38E9BC55). NEWmsx 의 다른 파일은 X86MSX 방 것이라 건드리지 않는다. J: 는 마스터님이 말씀하실 때만.
 5. 맞춘 뒤 해시가 같은지 확인하고 이 문서에 적는다.
+6. 사용설명서 X86MV 장 원고(2026-12-23 회사에서 만듦, 깃에 없음)도 복사한다.
+
+        robocopy "H:\msx\msx용프로그램들\사용설명서_통합" "D:\에뮬만들기\msx\msx용프로그램들\사용설명서_통합" /E /XO
 
 ## 2026-12-23 (회사) 하루 정리
 
